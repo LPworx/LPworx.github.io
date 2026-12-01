@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Red Pencil</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1A2233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Red Pencil">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --paper:#F3F5F9; --sheet:#FFFFFF; --ink:#1A2233; --muted:#5D677A; --rule:#DCE1EA;
+  --pencil:#2563C9; --pencil-soft:#E3ECFB; --red:#C9302C; --red-soft:#FBE7E6;
+  --ok:#17845A; --ok-soft:#E1F3EA; --gold:#B7791F; --gold-soft:#FBF0DD;
+  --display:"Young Serif",Georgia,"Times New Roman",serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0F131B; --sheet:#171C27; --ink:#E7EBF3; --muted:#98A2B5; --rule:#2A3242;
+  --pencil:#6FA0F2; --pencil-soft:#1C2A44; --red:#F0716B; --red-soft:#3A1D1E;
+  --ok:#4CC48F; --ok-soft:#14322A; --gold:#E2A84B; --gold-soft:#33281A; color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;overscroll-behavior-y:none}
+[hidden]{display:none!important}
+.wrap{max-width:660px;margin:0 auto;padding-block:calc(20px + env(safe-area-inset-top,0px)) calc(48px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.stack{display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:1.9rem;line-height:1.1}
+h2{font-size:1.35rem}
+h3{font-size:1.15rem}
+p{margin:0}
+.label{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--pencil);outline-offset:2px}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:600;background:var(--ink);color:var(--paper)}
+.btn.blue{background:var(--pencil);color:#fff}
+.btn.gold{background:var(--gold);color:#1A1205}
+.btn.ghost{background:transparent;border:1.5px solid var(--rule);color:var(--ink)}
+.btn.small{padding:8px 12px;font-size:.88rem}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+
+.mast{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.mast .mark{font-family:var(--mono);color:var(--red);font-weight:700}
+.rank{text-align:right}
+.rank b{font-family:var(--display);font-weight:400;font-size:1.1rem;display:block}
+.tabs{display:flex;gap:4px;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:4px}
+.tab{flex:1;min-width:0;border:0;background:none;border-radius:9px;padding:10px 4px;font-weight:600;font-size:.86rem;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:12px;min-width:0}
+.stat .v{font-family:var(--display);font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--rule);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--pencil);border-radius:99px;transition:width .5s}
+.bar.gold>i{background:var(--gold)}
+.bar.timer>i{background:var(--gold);transition:width .25s linear}
+
+.skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:460px){.skills{grid-template-columns:1fr}}
+.skill{display:grid;grid-template-columns:2.4rem 1fr;gap:4px 10px;align-items:center;text-align:left;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.skill:hover{border-color:var(--pencil)}
+.skill .glyph{grid-row:span 2;font-family:var(--mono);font-weight:700;color:var(--red);font-size:1rem;text-align:center}
+.skill .nm{font-weight:600;font-size:.92rem;display:flex;justify-content:space-between;gap:6px}
+.skill .nm span{font-family:var(--mono);font-weight:500;font-size:.72rem;color:var(--muted)}
+.group-label{margin-top:4px}
+
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel input,.panel textarea,.setbox input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink)}
+.panel textarea{min-height:110px;resize:vertical;font-family:var(--display);font-size:1.05rem;line-height:1.6}
+.note{font-size:.88rem}
+.note.err{color:var(--red)}
+.arcade-cta{display:flex;gap:12px;align-items:center;text-align:left;background:var(--gold-soft);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;width:100%}
+.arcade-cta:hover{border-color:var(--gold)}
+.arcade-cta .bolt{font-family:var(--mono);font-weight:700;color:var(--gold);font-size:1.2rem}
+.arcade-cta .grow{display:flex;flex-direction:column}
+
+.games{display:flex;flex-direction:column;gap:10px}
+.game{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ghd{display:flex;gap:14px;align-items:flex-start}
+.ghd>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.gicon{flex:none;width:52px;height:52px;border-radius:12px;background:var(--paper);display:flex;align-items:center;justify-content:center}
+.rivals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:460px){.rivals{grid-template-columns:1fr}}
+.rival{border:1.5px solid var(--rule);background:var(--paper);border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.rival:not(:disabled):hover{border-color:var(--pencil)}
+.rival b{font-size:.92rem}
+.rival.won{border-color:var(--ok)}
+.rival.won b::after{content:"  ✓";color:var(--ok);font-family:var(--mono)}
+.rival:disabled{opacity:.55;cursor:default}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.badge{display:flex;gap:10px;align-items:center;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:10px;min-width:0}
+.badge>div{min-width:0}
+.stamp{flex:none;width:42px;height:42px;border-radius:50%;border:2px dashed var(--rule);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:.7rem;color:var(--muted)}
+.badge.got .stamp{border:2px solid var(--red);color:var(--red);background:var(--red-soft);transform:rotate(-8deg)}
+.badge .bn{font-weight:600;font-size:.86rem;line-height:1.25}
+.badge .bd{font-size:.76rem;color:var(--muted);line-height:1.3}
+.badge:not(.got) .bn{color:var(--muted)}
+
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;padding:14px 14px 10px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.lane{position:relative;height:48px;border-bottom:1px dashed var(--rule)}
+.lname{position:absolute;left:0;top:0;font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tok{position:absolute;bottom:4px;left:0;width:44px;display:flex;justify-content:center}
+#tokMe{transition:left .35s ease-out}
+.finish{position:absolute;right:0;top:0;bottom:0;width:12px;background:repeating-conic-gradient(var(--ink) 0 25%,var(--sheet) 0 50%) 0 0/12px 12px;opacity:.75}
+.stagefoot{justify-content:space-between}
+.clock{display:flex;flex-direction:column;gap:8px}
+.clock .big{font-family:var(--display);font-size:3rem;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.clock .big.warn{color:var(--red)}
+.slane{position:relative;height:58px;border-bottom:2px solid var(--rule)}
+.bug{position:absolute;bottom:6px;left:0;width:40px;animation:wig .3s ease-in-out infinite alternate}
+@keyframes wig{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-2px) rotate(4deg)}}
+.bug.squash{animation:none;transform:scale(1.35,.3);opacity:.35;transition:transform .15s,opacity .3s}
+.ms{position:absolute;right:2px;bottom:2px}
+.pages{display:flex;gap:4px}
+.pages .lost{opacity:.2}
+.sfloat{position:absolute;right:16px;top:12px;font-family:var(--mono);font-weight:700;animation:up 1s ease-out forwards;pointer-events:none}
+.sfloat.plus{color:var(--ok)} .sfloat.minus{color:var(--red)}
+.pb{fill:var(--gold)} .pe{fill:var(--red)} .pt{fill:var(--gold-soft);stroke:var(--gold);stroke-width:1} .pl{fill:var(--ink)}
+.rv{fill:var(--muted)} .rf{fill:var(--sheet)} .rh{stroke:var(--red);stroke-width:2;stroke-linecap:round}
+.bb{fill:var(--red)} .bl line{stroke:var(--red);stroke-width:2;stroke-linecap:round} .be{fill:var(--sheet)}
+.pg{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round} .pgf{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round} .pgl{stroke:var(--muted);stroke-width:1.2}
+
+.toasts{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none;z-index:30}
+.toastitem{background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:99px;font-weight:600;font-size:.92rem;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:tin .3s ease-out;transition:opacity .4s,transform .4s;text-align:center}
+.toastitem.out{opacity:0;transform:translateY(8px)}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:29}
+
+.qtop{display:flex;align-items:center;gap:12px}
+.qtop .bar{flex:1}
+.x{background:none;border:0;font-size:1.6rem;line-height:1;color:var(--muted);padding:6px 10px}
+.combo{font-family:var(--mono);font-weight:700;color:var(--gold);min-width:3.5rem;text-align:right;font-variant-numeric:tabular-nums}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;padding:22px 20px;display:flex;flex-direction:column;gap:16px;position:relative}
+.card .prompt{font-family:var(--display);font-size:1.3rem;line-height:1.35}
+.card .prompt.small{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choice{text-align:left;background:var(--paper);border:1.5px solid var(--rule);border-radius:10px;padding:13px 14px;font-size:1rem;display:flex;gap:12px;align-items:baseline}
+.choice kbd{font-family:var(--mono);font-size:.75rem;color:var(--muted);border:1px solid var(--rule);border-radius:5px;padding:0 6px}
+.choice:not(:disabled):hover{border-color:var(--pencil)}
+.choice.right,.seg.right{border-color:var(--ok);background:var(--ok-soft)}
+.choice.wrong{border-color:var(--red);background:var(--red-soft)}
+.sentence{font-family:var(--display);font-size:1.3rem;line-height:1.9}
+.seg{background:none;border:0;padding:2px 1px;font-family:inherit;font-size:inherit;border-bottom:2px dashed var(--rule);border-radius:0}
+.seg:not(:disabled):hover{border-bottom-color:var(--pencil);background:var(--pencil-soft)}
+.seg.right{border-bottom:3px solid var(--ok)}
+.seg.wrong{border-bottom:3px solid var(--red);background:var(--red-soft);text-decoration:line-through;text-decoration-color:var(--red)}
+.noerr{align-self:flex-start}
+.noerr.right{border-color:var(--ok);background:var(--ok-soft)}
+.noerr.wrong{border-color:var(--red);background:var(--red-soft)}
+.feedback{border-top:1px solid var(--rule);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.verdict{font-family:var(--display);font-size:1.25rem}
+.verdict.ok{color:var(--ok)} .verdict.no{color:var(--red)}
+.fix{font-family:var(--display);background:var(--ok-soft);border-radius:8px;padding:10px 12px}
+.deeper{font-size:.95rem;white-space:pre-wrap;background:var(--pencil-soft);border-radius:8px;padding:10px 12px}
+.rulebox{border:1px solid var(--rule);border-radius:10px;padding:0 12px}
+.rulebox summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:.92rem;color:var(--pencil)}
+.rulebox .gbody{padding-bottom:12px}
+.float{position:absolute;right:18px;top:14px;font-family:var(--mono);font-weight:700;color:var(--ok);animation:up 1s ease-out forwards;pointer-events:none}
+@keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+.tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--pencil)}
+.tag.ai{color:var(--gold)}
+
+.list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.list li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding:8px 0;font-size:.95rem}
+.list li b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);background:var(--sheet);border-radius:99px;padding:6px 12px;font-size:.84rem}
+.chip:hover{border-color:var(--pencil);color:var(--pencil)}
+.gsec{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:16px}
+.gsec .ghead{display:flex;gap:12px;align-items:baseline}
+.gsec .ghead .glyph{font-family:var(--mono);font-weight:700;color:var(--red);min-width:2.2rem}
+.gbody{display:flex;flex-direction:column;gap:12px;max-width:65ch}
+.gbody h4{margin:6px 0 0;font-size:.95rem;font-weight:700}
+.gbody p,.gbody li{font-size:.96rem}
+.gbody ul{margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:4px}
+.gbody dl{margin:0;display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr);gap:8px 14px}
+@media (max-width:460px){.gbody dl{grid-template-columns:1fr;gap:2px}.gbody dd{margin-bottom:8px}}
+.gbody dt{font-weight:700;font-size:.92rem}
+.gbody dd{margin:0;font-size:.94rem}
+.ex{display:flex;flex-direction:column;gap:4px;font-family:var(--display);font-size:1rem;line-height:1.45}
+.ex span{padding:6px 10px;border-radius:7px}
+.ex .bad{background:var(--red-soft)}
+.ex .bad::before{content:"✗  ";font-family:var(--mono);color:var(--red)}
+.ex .good{background:var(--ok-soft)}
+.ex .good::before{content:"✓  ";font-family:var(--mono);color:var(--ok)}
+.ex .eg{background:var(--pencil-soft)}
+mark.ic{background:var(--pencil-soft);color:inherit;border-bottom:2px solid var(--pencil);padding:0 2px}
+mark.dc{background:var(--gold-soft);color:inherit;border-bottom:2px dashed var(--gold);padding:0 2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem}
+.tablewrap{overflow-x:auto}
+.gbody table{border-collapse:collapse;font-size:.92rem;min-width:420px}
+.gbody th,.gbody td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.gbody th{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.gpractice{align-self:flex-start}
+
+.anat{display:flex;flex-direction:column;gap:6px}
+.anat .seg2{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 10px;border-radius:8px;background:var(--paper)}
+@media (max-width:460px){.anat .seg2{grid-template-columns:1fr;gap:2px}}
+.anat .seg2 .label{color:var(--pencil)}
+.anat .seg2.dep .label{color:var(--gold)}
+.anat .seg2 span:last-child{font-family:var(--display)}
+.issues{margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:6px}
+.rewrite{font-family:var(--display);font-size:1.1rem;line-height:1.6;background:var(--ok-soft);border-radius:10px;padding:12px 14px}
+.habit{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:.95rem}
+
+.howto{font-size:.9rem;color:var(--muted)}
+.howto summary{cursor:pointer;color:var(--ink);font-weight:600;padding:6px 0}
+.howto ul{padding-left:1.2rem;margin:.5rem 0 0}
+.setbox{display:flex;flex-direction:column;gap:8px;margin-top:14px;color:var(--ink)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <section id="home" class="stack">
+    <header class="mast">
+      <div>
+        <div class="label"><span class="mark">‸</span> Daily proof</div>
+        <h1>Red Pencil</h1>
+      </div>
+      <div class="rank">
+        <span class="label">Rank</span>
+        <b id="rankName">Copy Kid</b>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-practice" aria-controls="pane-practice" aria-selected="true">Practice</button>
+      <button class="tab" role="tab" id="tab-arcade" aria-controls="pane-arcade" aria-selected="false">Arcade</button>
+      <button class="tab" role="tab" id="tab-guide" aria-controls="pane-guide" aria-selected="false">Guide</button>
+      <button class="tab" role="tab" id="tab-flow" aria-controls="pane-flow" aria-selected="false">Flow Lab</button>
+    </div>
+
+    <div id="pane-practice" class="stack" role="tabpanel" aria-labelledby="tab-practice">
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <span class="label" id="xpLabel">0 XP</span>
+          <span class="label" id="nextLabel">Next rank at 150</span>
+        </div>
+        <div class="bar gold"><i id="xpBar" style="width:0%"></i></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="label">Streak</div><div class="v" id="streak">0</div><div class="muted note">days</div></div>
+        <div class="stat"><div class="label">Today</div><div class="v" id="today">0/20</div><div class="bar" style="margin-top:6px"><i id="todayBar" style="width:0%"></i></div></div>
+        <div class="stat"><div class="label">Due</div><div class="v" id="due">0</div><div class="muted note">to review</div></div>
+      </div>
+
+      <button class="btn blue" id="startBtn">Start today's proof · 10 questions</button>
+
+      <button class="arcade-cta" id="arcadeCta" type="button">
+        <span class="bolt" aria-hidden="true">▶</span>
+        <span class="grow"><b>Arcade</b><span class="note muted" id="arcadeSub">Race your rival, beat the clock, squash typos.</span></span>
+        <span class="label">Play</span>
+      </button>
+
+      <div class="row" style="justify-content:space-between">
+        <h2>Skills</h2><span class="label">Tap one to drill it</span>
+      </div>
+      <div id="skills" class="stack" style="gap:8px"></div>
+
+      <div class="panel" id="aiPanel" hidden>
+        <div class="row" style="justify-content:space-between">
+          <h2>Fresh questions</h2><span class="label" id="bankSize"></span>
+        </div>
+        <p class="note muted">Claude writes new questions aimed at your weakest skills, or at any topic you type. New ones join your review rotation.</p>
+        <button class="btn" id="genWeak">Write 8 for my weak spots</button>
+        <div class="row">
+          <input id="topicIn" class="grow" placeholder="Or drill me on… e.g. commas in business email" maxlength="140" style="font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);font-family:inherit">
+          <button class="btn ghost" id="genTopic">Write</button>
+        </div>
+        <div class="note" id="aiNote" hidden></div>
+      </div>
+
+      <details class="howto">
+        <summary>How it teaches</summary>
+        <ul>
+          <li><b>Spaced repetition.</b> Each question sits in one of five boxes. Get it right and it moves up and comes back later (1, 3, 7, then 16 days). Miss it and it drops to box 1.</li>
+          <li><b>Retrieval and error-spotting.</b> You pull the rule from memory or find the mistake in a real sentence, which sticks better than rereading rules.</li>
+          <li><b>Interleaving.</b> Sessions mix skills so you learn to tell which rule applies.</li>
+          <li><b>Immediate feedback.</b> Every answer shows the rule, the fix, and the matching guide section.</li>
+          <li><b>Arcade games</b> build speed and earn XP and badges but don't move cards between boxes, so your review schedule stays accurate. After a game, "Review misses" runs the ones you got wrong as a regular session.</li>
+        </ul>
+      </details>
+
+      <details class="howto" id="settings">
+        <summary>Settings and backup</summary>
+        <div class="setbox">
+          <label class="label" for="aiUrl">Claude helper URL (optional)</label>
+          <input id="aiUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://redpencil-ai.yourname.workers.dev">
+          <div class="row">
+            <button class="btn small" id="aiSave" type="button">Save URL</button>
+            <span class="note" id="aiUrlNote"></span>
+          </div>
+          <p class="note">Fresh questions, "Explain more", and Flow Lab need this. Everything else works offline without it.</p>
+        </div>
+        <div class="setbox">
+          <span class="label">Backup</span>
+          <div class="row">
+            <button class="btn ghost small" id="exportBtn" type="button">Export progress</button>
+            <button class="btn ghost small" id="importBtn" type="button">Import progress</button>
+            <input id="importFile" type="file" accept="application/json,.json" hidden>
+          </div>
+          <p class="note" id="backupNote">Progress is stored on this phone. Export a copy now and then.</p>
+        </div>
+        <div class="confirm" style="margin-top:14px">
+          <button class="btn ghost small" id="resetBtn">Reset progress</button>
+          <span id="resetConfirm" hidden>Erase all progress? <button class="btn small" id="resetYes">Erase</button> <button class="btn ghost small" id="resetNo">Keep</button></span>
+        </div>
+        <p class="note" id="saveNote" style="margin-top:8px"></p>
+        <p class="note" id="verNote"></p>
+      </details>
+    </div>
+
+    <div id="pane-arcade" class="stack" role="tabpanel" aria-labelledby="tab-arcade" hidden>
+      <div class="stack" style="gap:8px">
+        <h2>Arcade</h2>
+        <p class="muted">Games pull from your whole question bank. They earn XP and badges without changing your review schedule.</p>
+      </div>
+      <div class="games">
+        <div class="game">
+          <div class="ghd"><span class="gicon" data-ic="pencil"></span><div><h3>Race to Press</h3><p class="note muted">Every right answer moves your pencil forward, and streaks move it farther. Reach the press before your rival does. Beat each rival to unlock the next.</p></div></div>
+          <div class="rivals" id="rivals"></div>
+        </div>
+        <div class="game">
+          <div class="ghd"><span class="gicon" data-ic="watch"></span><div><h3>Beat the Clock</h3><p class="note muted">Start with 30 seconds. Right answers add 4 seconds (5 on a streak of 3 or more). Wrong answers take 5 away. Go as long as you can.</p></div></div>
+          <div class="row" style="justify-content:space-between"><span class="label" id="clockBest"></span><button class="btn gold" id="clockBtn" type="button">Play</button></div>
+        </div>
+        <div class="game">
+          <div class="ghd"><span class="gicon" data-ic="bug"></span><div><h3>Typo Swarm</h3><p class="note muted">With each question, a typo crawls toward your manuscript. Answer right before it arrives to squash it. You have three pages, and the typos speed up every wave.</p></div></div>
+          <div class="row" style="justify-content:space-between"><span class="label" id="swarmBest"></span><button class="btn gold" id="swarmBtn" type="button">Play</button></div>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between"><h2>Badges</h2><span class="label" id="badgeCount"></span></div>
+      <div class="badges" id="badges"></div>
+    </div>
+
+    <div id="pane-guide" class="stack" role="tabpanel" aria-labelledby="tab-guide" hidden>
+      <div class="stack" style="gap:8px">
+        <h2>Quick reference</h2>
+        <p class="muted">The rules behind every question, with examples. Start with Sentence anatomy; the other sections use its terms.</p>
+      </div>
+      <nav class="chips" id="guideNav" aria-label="Guide sections"></nav>
+      <div id="guideBody" class="stack"></div>
+    </div>
+
+    <div id="pane-flow" class="stack" role="tabpanel" aria-labelledby="tab-flow" hidden>
+      <div class="stack" style="gap:8px">
+        <h2>Flow Lab</h2>
+        <p class="muted">Paste a sentence or short paragraph you wrote, such as an email line or a report summary. Claude labels its parts, points out what slows the reader down, and shows a smoother version.</p>
+      </div>
+      <div class="panel">
+        <label class="label" for="flowIn">Your writing</label>
+        <textarea id="flowIn" maxlength="1200">The budget amendment, which was requested by the commission after the department heads met in September to discuss the shortfall that was caused by lower than expected sales tax revenue, was approved.</textarea>
+        <div class="row">
+          <button class="btn blue grow" id="flowBtn">Polish it</button>
+          <button class="btn ghost" id="flowClear">Clear</button>
+        </div>
+        <p class="note muted" id="flowHint">The sample above is an example. Replace it with your own writing.</p>
+      </div>
+      <div id="flowOut" class="stack"></div>
+      <div class="panel">
+        <h3>Flow habits</h3>
+        <div class="gbody" id="flowHabits"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="quiz" class="stack" hidden>
+    <div class="qtop">
+      <button class="x" id="quitBtn" aria-label="End session">×</button>
+      <div class="bar" id="qBarWrap"><i id="qBar" style="width:0%"></i></div>
+      <div class="combo" id="combo"></div>
+    </div>
+    <div class="stage" id="stage" hidden></div>
+    <div class="card" id="card"></div>
+  </section>
+
+  <section id="summary" class="stack" hidden></section>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="toasts" id="toast" role="status" aria-live="polite"></div>
+
+<script src="version.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
