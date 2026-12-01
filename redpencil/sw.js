@@ -1,5 +1,5 @@
 /* Red Pencil service worker. Bump CACHE_VERSION on every release. */
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const CACHE = "redpencil-v" + CACHE_VERSION;
 const CORE = ["./", "./index.html", "./app.js", "./data.js", "./version.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 

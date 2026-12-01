@@ -512,16 +512,17 @@ $("exportBtn").onclick=()=>{
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   $("backupNote").textContent="Exported. Keep the file somewhere safe.";
 };
-$("importBtn").onclick=()=>$("importFile").click();
-$("importFile").onchange=async e=>{
-  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+function loadProgress(text){
   try{
-    const d=JSON.parse(await f.text());
+    const d=JSON.parse(text);
     if(!d || typeof d!=="object" || !d.v || typeof d.cards!=="object") throw 0;
     S=Object.assign(fresh(), d); save(); renderHome();
-    $("backupNote").textContent="Progress imported.";
-  }catch(err){ $("backupNote").textContent="That file isn't a Red Pencil export."; }
-};
+    $("backupNote").textContent="Progress imported."; return true;
+  }catch(err){ $("backupNote").textContent="That isn't a Red Pencil export."; return false; }
+}
+$("pasteBtn").onclick=()=>{ const t=$("pasteBox").value.trim(); if(t && loadProgress(t)) $("pasteBox").value=""; };
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(f) loadProgress(await f.text()); };
 
 /* ---------- Claude helper (optional Cloudflare Worker) ---------- */
 const AI = {ok:false, fn:null, busy:false};

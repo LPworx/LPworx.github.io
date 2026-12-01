@@ -317,6 +317,8 @@ mark.dc{background:var(--gold-soft);color:inherit;border-bottom:2px dashed var(-
             <button class="btn ghost small" id="importBtn" type="button">Import progress</button>
             <input id="importFile" type="file" accept="application/json,.json" hidden>
           </div>
+          <textarea id="pasteBox" rows="3" placeholder="Paste progress copied from the Claude version" style="width:100%;font:12px monospace;padding:8px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink)"></textarea>
+          <button class="btn ghost small" id="pasteBtn" type="button" style="align-self:flex-start">Paste progress</button>
           <p class="note" id="backupNote">Progress is stored on this phone. Export a copy now and then.</p>
         </div>
         <div class="confirm" style="margin-top:14px">
