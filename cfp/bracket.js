@@ -5,6 +5,11 @@ const BRACKET = (() => {
   const RES = [/first round/i, /quarterfinal/i, /semifinal/i, /national championship/i];
   const COUNT = [4, 4, 2, 1];
   let scale = null, pos = [0, 0];
+  // Projection from the Dec 1 committee rankings: [seed, name, ESPN logo id]. Hidden once the feed names playoff teams.
+  const P = { 1: ["Georgia", 61], 2: ["Utah", 254], 3: ["Texas", 251], 4: ["Notre Dame", 87], 5: ["Tennessee", 2633], 6: ["Miami", 2390], 7: ["Wake Forest", 154], 8: ["BYU", 252], 9: ["Texas Tech", 2641], 10: ["Iowa", 2294], 11: ["Indiana", 84], 12: ["Boise St", 68] };
+  const team = s => s ? { rank: s, name: P[s][0], logo: `https://a.espncdn.com/i/teamlogos/ncaa/500/${P[s][1]}.png` } : { name: "TBD" };
+  const proj = (a, b) => ({ proj: true, state: "pre", teams: [team(a), team(b)] });
+  const PROJECTED = [[proj(9, 8), proj(12, 5), proj(10, 7), proj(11, 6)], [proj(0, 1), proj(0, 4), proj(0, 2), proj(0, 3)]];
   const seeds = g => g ? g.teams.map(t => t.rank).filter(Boolean) : [];
   // Order games so each one sits beside the game it feeds. Before seeds exist, keep date order.
   function arrange(games) {
@@ -21,14 +26,17 @@ const BRACKET = (() => {
     if (sf[1] && sf[1].teams.some(t => names(0).includes(t.name)) || sf[0] && sf[0].teams.some(t => names(2).includes(t.name))) sf.reverse();
     return { rounds: [r1.list, qf.list, sf, r[3]], seeded: qf.known.every(Boolean) && r1.known.every(Boolean) };
   }
+  const rows = g => g.teams.map(t => `<div class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("");
   function box(g, x, y) {
     if (!g) return `<div class="b" style="left:${x}px;top:${y}px">TBD</div>`;
+    if (g.proj) return `<div class="b p" style="left:${x}px;top:${y}px"><div class="m"><span>Projected</span></div>` + rows(g) + "</div>";
     const when = g.state === "pre" ? fmt(g.date, { month: "short", day: "numeric", ...(g.tbd && { timeZone: "America/New_York" }) }) + (g.tbd ? ", time TBD" : ", " + time(g.date)) : g.status;
-    return `<div class="b" style="left:${x}px;top:${y}px"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
-      g.teams.map(t => `<div class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + "</div>";
+    return `<div class="b" style="left:${x}px;top:${y}px"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` + rows(g) + "</div>";
   }
   function html(games) {
-    const { rounds, seeded } = arrange(games);
+    let { rounds, seeded } = arrange(games);
+    const projected = !games.some(g => g.teams.some(t => t.name !== "TBD"));
+    if (projected) { rounds = [...PROJECTED, rounds[2], rounds[3]]; seeded = true; }
     let h = "", lines = "";
     rounds.forEach((list, c) => {
       const x = c * (W + GAP), n = COUNT[c];
@@ -43,7 +51,7 @@ const BRACKET = (() => {
       }
     });
     return `<div class="zb"><button data-z="out">−</button><button data-z="fit">Fit</button><button data-z="in">+</button></div>` +
-      (seeded ? "" : `<div class="m">First round matchups connect once seeds are posted.</div>`) +
+      (projected ? `<div class="m">Projected from Dec 1 rankings. Official field due Sun, Dec 6.</div>` : seeded ? "" : `<div class="m">First round matchups connect once seeds are posted.</div>`) +
       `<div id="vp"><div id="sz"><div id="cv" style="width:${CW}px;height:${CH}px"><svg width="${CW}" height="${CH}"><path d="${lines}" fill="none" stroke="#93a0b6" stroke-width="2"/></svg>${h}</div></div></div>`;
   }
   function mount() {
