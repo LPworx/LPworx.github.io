@@ -10,23 +10,31 @@ const out = document.getElementById("out"), msg = document.getElementById("msg")
 function field(g) {
   const f = g.field, i = g.teams.findIndex(t => t.id === f.team);
   if (i < 0) return "";
-  const t = g.teams[i], x = 10 + f.at;
-  const lines = Array.from({ length: 9 }, (_, n) => `<line x1="${20 + n * 10}" x2="${20 + n * 10}" y1="0" y2="30"/>`).join("");
+  const t = g.teams[i], dir = i ? -1 : 1, X = y => 25 + y * 3, x = X(f.at);
+  // Away drives right and home drives left. No first down line between downs, such as kickoffs.
+  const to = f.togo > 0 ? Math.min(100, Math.max(0, f.at + dir * f.togo)) : null;
+  const line = (p, c) => `<line x1="${p}" x2="${p}" y1="0" y2="130" stroke="${c}" stroke-width="3"/>`;
+  const pill = (cx, y, w, h, bg, fg, label) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${bg}"/><text x="${cx}" y="${y + h / 2 + 4}" font-size="12" font-weight="700" style="fill:${fg}">${esc(label)}</text>`;
+  let s = `<rect width="350" height="130" fill="#2e7d32"/>` +
+    g.teams.map((u, n) => `<rect x="${n ? 325 : 0}" width="25" height="130" fill="${u.color}"/>` +
+      // Each end zone carries its team's logo, so the sides stay readable.
+      (u.logo ? `<circle cx="${n ? 337.5 : 12.5}" cy="65" r="11" fill="#fff"/><image href="${esc(u.logo)}" x="${n ? 328.5 : 3.5}" y="56" width="18" height="18"/>` : "")).join("") +
+    Array.from({ length: 11 }, (_, n) => `<line x1="${X(n * 10)}" x2="${X(n * 10)}" y1="0" y2="130" stroke="#fff" stroke-opacity=".4"/>` +
+      (n % 10 ? `<text x="${X(n * 10)}" y="124" font-size="11">${50 - Math.abs(50 - n * 10)}</text>` : "")).join("");
+  if (to !== null) s += `<rect x="${Math.min(x, X(to))}" width="${Math.abs(X(to) - x)}" height="130" fill="#ffd600" fill-opacity=".35"/>`;
+  // Chevrons trail the ball and point the way the offense is going.
+  for (let k = 0; k < 5; k++) {
+    const c = x - dir * (30 + (4 - k) * 30);
+    if (c > 25 && c < 325) s += `<path d="M${c} 50l${16 * dir} 15l${-16 * dir} 15" fill="none" stroke="#fff" stroke-width="5" stroke-opacity="${.2 + .2 * k}"/>`;
+  }
+  s += line(x, "#40c4ff") + (to !== null ? line(X(to), "#ffd600") : "") +
+    `<circle cx="${x}" cy="65" r="20" fill="#fff" stroke="#ffd600" stroke-width="3"/>` +
+    (t.logo ? `<image href="${esc(t.logo)}" x="${x - 15}" y="50" width="30" height="30"/>` : "");
+  const title = `${t.name.toUpperCase()} BALL`;
+  s += pill(175, 8, Math.min(300, 40 + title.length * 8), 22, "#101a30", "#ffd600", title);
+  if (to !== null) s += pill(Math.min(285, Math.max(65, (x + X(to)) / 2)), 90, 66, 18, "#ffd600", "#101a30", to === 0 || to === 100 ? "GOAL" : `${f.togo} TO GO`);
   return `<div class="fd"><div class="fh${f.red ? " red" : ""}">\u{1F3C8} ${esc(t.name)} ball${f.text ? ", " + esc(f.text) : ""}</div>` +
-    `<svg viewBox="0 -11 120 41" role="img" aria-label="Ball position"><rect width="120" height="30" fill="#2e7d46"/>` +
-    `<rect width="10" height="30" fill="${g.teams[0].color}"/><rect x="110" width="10" height="30" fill="${g.teams[1].color}"/>` +
-    `<g stroke="#fff" stroke-width=".3" opacity=".6">${lines}</g><text x="60" y="28">50</text>` +
-    `<line x1="${x}" x2="${x}" y1="0" y2="30" stroke="#ffd600" stroke-width="1"/>` +
-    `<ellipse cx="${x}" cy="13" rx="4" ry="2.6" fill="#8d4a21" stroke="#fff" stroke-width=".6"/>` +
-    // Large drive arrow in its own band above the grass, so the direction reads at a glance.
-    `<rect y="-11" width="120" height="11" fill="#101a30"/>` +
-    `<path transform="translate(${Math.min(107, Math.max(13, x))} -5.5) scale(${i ? -1 : 1} 1)" d="M-12-2H1V-4.5L12 0L1 4.5V2H-12Z" fill="#ffd600"/>` +
-    // Each logo sits on its team's side of the ball: away on the left, home on the right.
-    g.teams.map((u, n) => {
-      const c = Math.min(113, Math.max(7, x + (n ? 12 : -12)));
-      return u.logo ? `<circle cx="${c}" cy="13" r="6.5" fill="#fff"${n === i ? ' stroke="#ffd600" stroke-width="1"' : ""}/><image href="${esc(u.logo)}" x="${c - 5}" y="8" width="10" height="10"/>` : "";
-    }).join("") + `</svg>` +
-    `<div class="m"><span>\u2039 ${esc(g.teams[0].name)} goal</span><span>${esc(g.teams[1].name)} goal \u203A</span></div>` +
+    `<svg viewBox="0 0 350 130" role="img" aria-label="Ball position">${s}</svg>` +
     (f.last ? `<div class="m">${esc(f.last)}</div>` : "") + "</div>";
 }
 let ranks = null;

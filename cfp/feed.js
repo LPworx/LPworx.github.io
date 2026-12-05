@@ -4,7 +4,7 @@ const FEED = (() => {
   // ESPN counts yardLine from the home goal line. The app draws the home end zone on the right.
   const field = x => x && x.possession && x.yardLine >= 0 && x.yardLine <= 100 ? {
     team: String(x.possession), at: 100 - x.yardLine, red: !!x.isRedZone,
-    text: (x.down > 0 && x.downDistanceText) || x.possessionText || "",
+    text: (x.down > 0 && x.downDistanceText) || x.possessionText || "", togo: x.down > 0 && x.distance > 0 ? x.distance : 0,
     last: (x.lastPlay && x.lastPlay.text) || ""
   } : null;
   const parse = e => {
