@@ -6,11 +6,27 @@ const time = d => fmt(d, { hour: "numeric", minute: "2-digit" }) + " MT";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const out = document.getElementById("out"), msg = document.getElementById("msg");
 
+// Field strip: away end zone on the left, home on the right.
+function field(g) {
+  const f = g.field, i = g.teams.findIndex(t => t.id === f.team);
+  if (i < 0) return "";
+  const t = g.teams[i], x = 10 + f.at;
+  const lines = Array.from({ length: 9 }, (_, n) => `<line x1="${20 + n * 10}" x2="${20 + n * 10}" y1="0" y2="30"/>`).join("");
+  return `<div class="fd"><div class="fh${f.red ? " red" : ""}">\u{1F3C8} ${esc(t.name)} ball${f.text ? ", " + esc(f.text) : ""}</div>` +
+    `<svg viewBox="0 0 120 30" role="img" aria-label="Ball position"><rect width="120" height="30" fill="#2e7d46"/>` +
+    `<rect width="10" height="30" fill="${g.teams[0].color}"/><rect x="110" width="10" height="30" fill="${g.teams[1].color}"/>` +
+    `<g stroke="#fff" stroke-width=".3" opacity=".6">${lines}</g><text x="60" y="28">50</text>` +
+    `<line x1="${x}" x2="${x}" y1="0" y2="30" stroke="#ffd600" stroke-width="1"/>` +
+    `<ellipse cx="${x}" cy="13" rx="4" ry="2.6" fill="#8d4a21" stroke="#fff" stroke-width=".6"/>` +
+    `<path d="M${i ? x - 6 : x + 6} 10l${i ? -4 : 4} 3l${i ? 4 : -4} 3z" fill="#ffd600"/></svg>` +
+    `<div class="m"><span>\u2039 ${esc(g.teams[0].name)} goal</span><span>${esc(g.teams[1].name)} goal \u203A</span></div>` +
+    (f.last ? `<div class="m">${esc(f.last)}</div>` : "") + "</div>";
+}
 function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
   return `<div class="g"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
     (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
-    g.teams.map(t => `<div class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + "</div>";
+    g.teams.map(t => `<div class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
 }
 function byDay(games) {
   let last = "", h = "";
