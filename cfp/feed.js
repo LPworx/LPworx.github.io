@@ -18,6 +18,7 @@ const FEED = (() => {
       teams: [...c.competitors].sort(a => a.homeAway === "away" ? -1 : 1).map(t => ({
         id: t.team.id, name: t.team.shortDisplayName || t.team.displayName, logo: t.team.logo,
         rank: t.curatedRank && t.curatedRank.current <= 25 ? t.curatedRank.current : null,
+        record: ((t.records || []).find(r => r.type === "total") || {}).summary || "",
         score: t.score, winner: t.winner, color: /^[0-9a-f]{6}$/i.test(t.team.color) ? "#" + t.team.color : "#555"
       }))
     };

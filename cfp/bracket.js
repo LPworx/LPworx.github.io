@@ -26,14 +26,17 @@ const BRACKET = (() => {
     if (sf[1] && sf[1].teams.some(t => names(0).includes(t.name)) || sf[0] && sf[0].teams.some(t => names(2).includes(t.name))) sf.reverse();
     return { rounds: [r1.list, qf.list, sf, r[3]], seeded: qf.known.every(Boolean) && r1.known.every(Boolean) };
   }
-  const rows = g => g.teams.map(t => `<div ${t.id > 0 && t.name !== "TBD" ? `data-id="${esc(t.id)}"` : ""} class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("");
+  const rows = g => g.teams.map(t => `<div ${t.id > 0 && t.name !== "TBD" ? `data-id="${esc(t.id)}"` : ""} class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}${t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("");
   function box(g, x, y) {
     if (!g) return `<div class="b" style="left:${x}px;top:${y}px">TBD</div>`;
     if (g.proj) return `<div class="b p" style="left:${x}px;top:${y}px"><div class="m"><span>Projected</span></div>` + rows(g) + "</div>";
     const when = g.state === "pre" ? fmt(g.date, { month: "short", day: "numeric", ...(g.tbd && { timeZone: "America/New_York" }) }) + (g.tbd ? ", time TBD" : ", " + time(g.date)) : g.status;
     return `<div class="b" style="left:${x}px;top:${y}px"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` + rows(g) + "</div>";
   }
-  function html(games) {
+  function html(games, season = []) {
+    const latest = {};
+    season.forEach(g => g.teams.forEach(t => { latest[t.id] = t.record; }));
+    PROJECTED.flat().forEach(g => g.teams.forEach(t => { if (t.id) t.record = latest[t.id] || t.record; }));
     let { rounds, seeded } = arrange(games);
     const projected = !games.some(g => g.teams.some(t => t.name !== "TBD"));
     if (projected) { rounds = [...PROJECTED, rounds[2], rounds[3]]; seeded = true; }
