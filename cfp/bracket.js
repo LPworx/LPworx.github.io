@@ -7,7 +7,7 @@ const BRACKET = (() => {
   let scale = STORE.get("zoom", null), pos = STORE.get("pos", [0, 0]);
   // Projection from the Dec 1 committee rankings: [seed, name, ESPN logo id]. Hidden once the feed names playoff teams.
   const P = { 1: ["Georgia", 61], 2: ["Utah", 254], 3: ["Texas", 251], 4: ["Notre Dame", 87], 5: ["Tennessee", 2633], 6: ["Miami", 2390], 7: ["Wake Forest", 154], 8: ["BYU", 252], 9: ["Texas Tech", 2641], 10: ["Iowa", 2294], 11: ["Indiana", 84], 12: ["Boise St", 68] };
-  const team = s => s ? { rank: s, name: P[s][0], logo: `https://a.espncdn.com/i/teamlogos/ncaa/500/${P[s][1]}.png` } : { name: "TBD" };
+  const team = s => s ? { rank: s, id: P[s][1], name: P[s][0], logo: `https://a.espncdn.com/i/teamlogos/ncaa/500/${P[s][1]}.png` } : { name: "TBD" };
   const proj = (a, b) => ({ proj: true, state: "pre", teams: [team(a), team(b)] });
   const PROJECTED = [[proj(9, 8), proj(12, 5), proj(10, 7), proj(11, 6)], [proj(0, 1), proj(0, 4), proj(0, 2), proj(0, 3)]];
   const seeds = g => g ? g.teams.map(t => t.rank).filter(Boolean) : [];
@@ -26,7 +26,7 @@ const BRACKET = (() => {
     if (sf[1] && sf[1].teams.some(t => names(0).includes(t.name)) || sf[0] && sf[0].teams.some(t => names(2).includes(t.name))) sf.reverse();
     return { rounds: [r1.list, qf.list, sf, r[3]], seeded: qf.known.every(Boolean) && r1.known.every(Boolean) };
   }
-  const rows = g => g.teams.map(t => `<div class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("");
+  const rows = g => g.teams.map(t => `<div ${t.id > 0 && t.name !== "TBD" ? `data-id="${esc(t.id)}"` : ""} class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("");
   function box(g, x, y) {
     if (!g) return `<div class="b" style="left:${x}px;top:${y}px">TBD</div>`;
     if (g.proj) return `<div class="b p" style="left:${x}px;top:${y}px"><div class="m"><span>Projected</span></div>` + rows(g) + "</div>";

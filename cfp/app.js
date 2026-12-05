@@ -72,6 +72,13 @@ function show(v) {
   document.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   load();
 }
+// Tapping a team on any other tab opens its season in History.
+out.addEventListener("click", e => {
+  const row = view !== "history" && e.target.closest(".t[data-id]");
+  if (!row) return;
+  STORE.set("team", row.dataset.id); STORE.set("result", ""); STORE.set("y-history", 0);
+  show("history");
+});
 document.querySelectorAll("button").forEach(b => b.onclick = () => show(b.dataset.v));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
