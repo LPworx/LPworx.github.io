@@ -33,7 +33,7 @@ let ranks = null;
 const rankOf = t => ranks ? ranks[t.id] : t.rank;
 function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
-  return `<div class="g"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
+  return `<div class="g" data-g="${esc(g.id)}"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
     (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
     g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}${esc(t.name)}${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
 }
@@ -52,6 +52,22 @@ const VIEWS = {
     return byDay([...all.values()].filter(g => g.state === "pre").sort((a, b) => a.date - b.date));
   }
 };
+// Scores remembers the game at the top of the screen, so new or finished games do not shift the spot.
+const edge = () => Math.max(0, document.querySelector("header").getBoundingClientRect().bottom);
+function place() {
+  if (view !== "scores") return window.scrollTo(0, STORE.get("y-" + view, 0));
+  const spot = STORE.get("spot", null), cards = [...out.querySelectorAll(".g")];
+  const saved = spot && cards.find(c => c.dataset.g === spot.id);
+  // With no saved spot, open at the first live game.
+  const target = saved || cards.find(c => c.querySelector(".m .live"));
+  if (target) window.scrollBy(0, target.getBoundingClientRect().top - edge() - (saved ? spot.top : 8));
+}
+function remember() {
+  STORE.set("y-" + view, window.scrollY);
+  if (view !== "scores") return;
+  const top = edge(), c = [...out.querySelectorAll(".g")].find(c => c.getBoundingClientRect().bottom > top + 20);
+  if (c) STORE.set("spot", window.scrollY > 0 ? { id: c.dataset.g, top: c.getBoundingClientRect().top - top } : null);
+}
 let view = STORE.get("view", "scores"), timer, run = 0, restore = false;
 if (!VIEWS[view]) view = "scores";
 async function load() {
@@ -61,7 +77,7 @@ async function load() {
     const h = await VIEWS[view](); if (id !== run) return;
     out.innerHTML = h; if (view === "playoff") BRACKET.mount();
     if (view === "history") HISTORY.mount(load);
-    if (restore) { restore = false; window.scrollTo(0, STORE.get("y-" + view, 0)); }
+    if (restore) { restore = false; place(); }
     msg.textContent = "Updated " + fmt(new Date(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
   } catch (e) {
     if (id !== run) return;
@@ -85,5 +101,5 @@ out.addEventListener("click", e => {
 document.querySelectorAll("button").forEach(b => b.onclick = () => show(b.dataset.v));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-window.addEventListener("scroll", () => { if (!restore && out.innerHTML) STORE.set("y-" + view, window.scrollY); }, { passive: true });
+window.addEventListener("scroll", () => { if (!restore && out.innerHTML) remember(); }, { passive: true });
 show(view);
