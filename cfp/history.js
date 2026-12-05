@@ -32,6 +32,15 @@ const HISTORY = (() => {
       (shown.map(g => `<div class="m">${g.week}, ${day(g)}</div>` + card(g)).join("") || "<p>No games found.</p>");
   }
   function mount(redraw) {
+    // Tapping a team in a game card selects it in the team filter.
+    const pick = document.querySelector('[data-f="team"]');
+    const listed = new Set([...pick.options].map(o => o.value));
+    document.querySelectorAll("#out .t[data-id]").forEach(row => {
+      const id = row.dataset.id;
+      if (!listed.has(id) || id === pick.value) return;
+      row.style.cursor = "pointer";
+      row.onclick = () => { STORE.set("team", id); STORE.set("result", ""); redraw(); window.scrollTo(0, 0); };
+    });
     document.querySelectorAll("[data-f]").forEach(el => el.onchange = () => { STORE.set(el.dataset.f, el.value); redraw(); window.scrollTo(0, 0); });
   }
   return { data, html, mount };

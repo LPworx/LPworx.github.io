@@ -33,7 +33,7 @@ function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
   return `<div class="g"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
     (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
-    g.teams.map(t => `<div class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
+    g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
 }
 function byDay(games) {
   let last = "", h = "";
