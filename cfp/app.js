@@ -2,7 +2,6 @@ const TZ = "America/Denver";
 const fmt = (d, o) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, ...o }).format(d);
 const day = d => fmt(d, { weekday: "long", month: "short", day: "numeric" });
 const time = d => fmt(d, { hour: "numeric", minute: "2-digit" }) + " MT";
-const ymd = d => fmt(d, { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/(\d+)\/(\d+)\/(\d+)/, "$3$1$2");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const out = document.getElementById("out"), msg = document.getElementById("msg");
 
@@ -33,8 +32,12 @@ function bracket(games) {
 }
 const VIEWS = {
   scores: async () => byDay(await FEED()),
-  playoff: async () => bracket(await FEED("20261218-20270126")),
-  schedule: async () => byDay((await FEED(ymd(new Date()) + "-20270126")).filter(g => g.state === "pre"))
+  playoff: async () => bracket(await FEED("seasontype=3&week=999")),
+  schedule: async () => {
+    const lists = await Promise.all(["", "seasontype=2&week=15", "seasontype=3&week=1", "seasontype=3&week=999"].map(q => FEED(q)));
+    const all = new Map(lists.flat().map(g => [g.id, g]));
+    return byDay([...all.values()].filter(g => g.state === "pre").sort((a, b) => a.date - b.date));
+  }
 };
 let view = "scores", timer, run = 0;
 async function load() {

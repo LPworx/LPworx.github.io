@@ -4,7 +4,7 @@ const FEED = (() => {
   const parse = e => {
     const c = e.competitions[0], s = e.status.type;
     return {
-      date: new Date(e.date), state: s.state, status: s.shortDetail,
+      id: e.id, date: new Date(e.date), state: s.state, status: s.shortDetail,
       note: (c.notes || []).map(n => n.headline).join(" "),
       tv: c.broadcast || (c.broadcasts || []).flatMap(b => b.names).join(", "),
       tbd: c.timeValid === false,
@@ -15,8 +15,8 @@ const FEED = (() => {
       }))
     };
   };
-  return async dates => {
-    const r = await fetch(URL + (dates ? "&dates=" + dates : ""), { cache: "no-store" });
+  return async query => {
+    const r = await fetch(URL + (query ? "&" + query : ""), { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     return (await r.json()).events.map(parse).sort((a, b) => a.date - b.date);
   };
