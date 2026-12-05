@@ -9,7 +9,12 @@ const HISTORY = (() => {
     const all = new Map();
     lists.forEach((list, i) => list.forEach(g => { if (g.state === "post" && !all.has(g.id)) all.set(g.id, { ...g, week: label(Math.min(i, 15)) }); }));
     at = Date.now();
-    return cache = [...all.values()].sort((a, b) => a.date - b.date);
+    const games = [...all.values()].sort((a, b) => a.date - b.date);
+    // Show each team's overall record, taken from its latest finished game.
+    const latest = {};
+    games.forEach(g => g.teams.forEach(t => { if (t.record) latest[t.id] = t.record; }));
+    games.forEach(g => g.teams.forEach(t => { t.record = latest[t.id] || ""; }));
+    return cache = games;
   }
   const option = (v, text, cur) => `<option value="${esc(v)}" ${String(v) === cur ? "selected" : ""}>${esc(text)}</option>`;
   function html(games) {
