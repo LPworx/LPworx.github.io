@@ -41,7 +41,7 @@ let ranks = null;
 const rankOf = t => ranks ? ranks[t.id] : t.rank;
 function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
-  return `<div class="g" data-g="${esc(g.id)}"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
+  return `<div class="g" data-g="${esc(g.id)}"><div class="m top"><span class="st ${g.state === "in" ? "live" : g.state === "post" ? "done" : "next"}">${g.state === "in" ? "\u25CF LIVE \u00B7 " : ""}${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
     (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
     g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}${esc(t.name)}${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
 }
