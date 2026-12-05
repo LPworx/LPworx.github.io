@@ -13,12 +13,14 @@ function field(g) {
   const t = g.teams[i], x = 10 + f.at;
   const lines = Array.from({ length: 9 }, (_, n) => `<line x1="${20 + n * 10}" x2="${20 + n * 10}" y1="0" y2="30"/>`).join("");
   return `<div class="fd"><div class="fh${f.red ? " red" : ""}">\u{1F3C8} ${esc(t.name)} ball${f.text ? ", " + esc(f.text) : ""}</div>` +
-    `<svg viewBox="0 0 120 30" role="img" aria-label="Ball position"><rect width="120" height="30" fill="#2e7d46"/>` +
+    `<svg viewBox="0 -11 120 41" role="img" aria-label="Ball position"><rect width="120" height="30" fill="#2e7d46"/>` +
     `<rect width="10" height="30" fill="${g.teams[0].color}"/><rect x="110" width="10" height="30" fill="${g.teams[1].color}"/>` +
     `<g stroke="#fff" stroke-width=".3" opacity=".6">${lines}</g><text x="60" y="28">50</text>` +
     `<line x1="${x}" x2="${x}" y1="0" y2="30" stroke="#ffd600" stroke-width="1"/>` +
     `<ellipse cx="${x}" cy="13" rx="4" ry="2.6" fill="#8d4a21" stroke="#fff" stroke-width=".6"/>` +
-    `<path d="M${x + (i ? 2.5 : -2.5)} 1.5l${i ? -5 : 5} 3l${i ? 5 : -5} 3z" fill="#ffd600"/>` +
+    // Large drive arrow in its own band above the grass, so the direction reads at a glance.
+    `<rect y="-11" width="120" height="11" fill="#101a30"/>` +
+    `<path transform="translate(${Math.min(107, Math.max(13, x))} -5.5) scale(${i ? -1 : 1} 1)" d="M-12-2H1V-4.5L12 0L1 4.5V2H-12Z" fill="#ffd600"/>` +
     // Each logo sits on its team's side of the ball: away on the left, home on the right.
     g.teams.map((u, n) => {
       const c = Math.min(113, Math.max(7, x + (n ? 12 : -12)));
