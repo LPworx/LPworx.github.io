@@ -96,7 +96,7 @@ async function load() {
 }
 function show(v) {
   view = v; STORE.set("view", v); restore = true; out.innerHTML = ""; msg.textContent = "Loading...";
-  document.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   load();
 }
 // Tapping a team on any other tab opens its season in History.
@@ -106,7 +106,9 @@ out.addEventListener("click", e => {
   STORE.set("team", row.dataset.id); STORE.set("result", ""); STORE.set("y-history", 0);
   show("history");
 });
-document.querySelectorAll("button").forEach(b => b.onclick = () => show(b.dataset.v));
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+// A full reload picks up new app versions and drops cached rankings and history.
+document.getElementById("refresh").onclick = () => location.reload();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 window.addEventListener("scroll", () => { if (!restore && out.innerHTML) remember(); }, { passive: true });
