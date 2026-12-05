@@ -18,7 +18,12 @@ function field(g) {
     `<g stroke="#fff" stroke-width=".3" opacity=".6">${lines}</g><text x="60" y="28">50</text>` +
     `<line x1="${x}" x2="${x}" y1="0" y2="30" stroke="#ffd600" stroke-width="1"/>` +
     `<ellipse cx="${x}" cy="13" rx="4" ry="2.6" fill="#8d4a21" stroke="#fff" stroke-width=".6"/>` +
-    `<path d="M${i ? x - 6 : x + 6} 10l${i ? -4 : 4} 3l${i ? 4 : -4} 3z" fill="#ffd600"/></svg>` +
+    `<path d="M${x + (i ? 2.5 : -2.5)} 1.5l${i ? -5 : 5} 3l${i ? 5 : -5} 3z" fill="#ffd600"/>` +
+    // Each logo sits on its team's side of the ball: away on the left, home on the right.
+    g.teams.map((u, n) => {
+      const c = Math.min(113, Math.max(7, x + (n ? 12 : -12)));
+      return u.logo ? `<circle cx="${c}" cy="13" r="6.5" fill="#fff"${n === i ? ' stroke="#ffd600" stroke-width="1"' : ""}/><image href="${esc(u.logo)}" x="${c - 5}" y="8" width="10" height="10"/>` : "";
+    }).join("") + `</svg>` +
     `<div class="m"><span>\u2039 ${esc(g.teams[0].name)} goal</span><span>${esc(g.teams[1].name)} goal \u203A</span></div>` +
     (f.last ? `<div class="m">${esc(f.last)}</div>` : "") + "</div>";
 }
