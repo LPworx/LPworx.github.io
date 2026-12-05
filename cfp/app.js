@@ -48,7 +48,7 @@ function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
   return `<div class="g" data-g="${esc(g.id)}"><div class="m top"><span class="st ${g.state === "in" ? "live" : g.state === "post" ? "done" : "next"}">${g.state === "in" ? "\u25CF LIVE \u00B7 " : ""}${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
     (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
-    g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}${esc(t.name)}${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
+    g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}<em class="nm">${esc(t.name)}</em>${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
 }
 function byDay(games) {
   let last = "", h = "";
@@ -106,7 +106,7 @@ function show(v) {
 }
 // Tapping a team on any other tab opens its season in History.
 out.addEventListener("click", e => {
-  const row = view !== "history" && e.target.closest(".t[data-id]");
+  const row = view !== "history" && e.target.matches(".nm") && e.target.closest(".t[data-id]");
   if (!row) return;
   STORE.set("team", row.dataset.id); STORE.set("result", ""); STORE.set("y-history", 0);
   show("history");

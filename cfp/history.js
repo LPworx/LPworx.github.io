@@ -41,14 +41,13 @@ const HISTORY = (() => {
   }
   function mount(redraw) {
     document.querySelectorAll("#out [data-rec]").forEach(el => FEED.record(el.dataset.rec).then(r => { if (r) el.textContent = `(${r})`; }));
-    // Tapping a team in a game card selects it in the team filter.
+    // Tapping a team name in a game card selects it in the team filter.
     const pick = document.querySelector('[data-f="team"]');
     const listed = new Set([...pick.options].map(o => o.value));
-    document.querySelectorAll("#out .t[data-id]").forEach(row => {
-      const id = row.dataset.id;
+    document.querySelectorAll("#out .t[data-id] .nm").forEach(name => {
+      const id = name.parentElement.closest(".t").dataset.id;
       if (!listed.has(id) || id === pick.value) return;
-      row.style.cursor = "pointer";
-      row.onclick = () => { STORE.set("team", id); STORE.set("result", ""); redraw(); window.scrollTo(0, 0); };
+      name.onclick = () => { STORE.set("team", id); STORE.set("result", ""); redraw(); window.scrollTo(0, 0); };
     });
     document.querySelectorAll("[data-f]").forEach(el => el.onchange = () => { STORE.set(el.dataset.f, el.value); redraw(); window.scrollTo(0, 0); });
   }
