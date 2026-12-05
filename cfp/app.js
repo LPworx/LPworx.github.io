@@ -1,6 +1,7 @@
 const TZ = "America/Denver";
 const fmt = (d, o) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, ...o }).format(d);
-const day = d => fmt(d, { weekday: "long", month: "short", day: "numeric" });
+// Games without a kickoff time arrive as midnight Eastern, so keep the Eastern date.
+const day = g => fmt(g.date, { weekday: "long", month: "short", day: "numeric", ...(g.tbd && { timeZone: "America/New_York" }) });
 const time = d => fmt(d, { hour: "numeric", minute: "2-digit" }) + " MT";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const out = document.getElementById("out"), msg = document.getElementById("msg");
@@ -13,7 +14,7 @@ function card(g) {
 }
 function byDay(games) {
   let last = "", h = "";
-  for (const g of games) { const d = day(g.date); if (d !== last) h += `<h2>${d}</h2>`; last = d; h += card(g); }
+  for (const g of games) { const d = day(g); if (d !== last) h += `<h2>${d}</h2>`; last = d; h += card(g); }
   return h || "<p>No games found.</p>";
 }
 // Official 2026-27 rounds, shown until the feed lists a round's games. Times Mountain.
@@ -27,7 +28,7 @@ function bracket(games) {
   const cfp = games.filter(g => /college football playoff|\bCFP\b/i.test(g.note));
   return ROUNDS.map(([name, re, slots]) => {
     const found = cfp.filter(g => re.test(g.note));
-    return `<h2>${name}</h2>` + (found.length ? found.map(g => `<div class="m">${day(g.date)}</div>` + card(g)).join("") : slots.map(s => `<div class="g">${s}<div class="m">Teams TBD</div></div>`).join(""));
+    return `<h2>${name}</h2>` + (found.length ? found.map(g => `<div class="m">${day(g)}</div>` + card(g)).join("") : slots.map(s => `<div class="g">${s}<div class="m">Teams TBD</div></div>`).join(""));
   }).join("");
 }
 const VIEWS = {
