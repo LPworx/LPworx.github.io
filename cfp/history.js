@@ -9,7 +9,7 @@ const HISTORY = (() => {
     const all = new Map();
     lists.forEach((list, i) => list.forEach(g => { if (g.state === "post" && !all.has(g.id)) all.set(g.id, { ...g, week: label(Math.min(i, 15)) }); }));
     at = Date.now();
-    return cache = [...all.values()].sort((a, b) => b.date - a.date);
+    return cache = [...all.values()].sort((a, b) => a.date - b.date);
   }
   const option = (v, text, cur) => `<option value="${esc(v)}" ${String(v) === cur ? "selected" : ""}>${esc(text)}</option>`;
   function html(games) {
@@ -18,9 +18,9 @@ const HISTORY = (() => {
     // Lower-division opponents appear only a few times, so they stay out of the team list.
     const teams = Object.keys(names).filter(id => count[id] >= 6).sort((a, b) => names[a].localeCompare(names[b]));
     const weeks = [...new Set(games.map(g => g.week))];
-    let team = STORE.get("team", ""), week = STORE.get("week", weeks[0] || ""), res = STORE.get("result", "");
+    let team = STORE.get("team", ""), week = STORE.get("week", weeks[weeks.length - 1] || ""), res = STORE.get("result", "");
     if (!teams.includes(team)) team = "";
-    if (week !== "all" && !weeks.includes(week)) week = weeks[0] || "all";
+    if (week !== "all" && !weeks.includes(week)) week = weeks[weeks.length - 1] || "all";
     const mine = games.filter(g => !team || g.teams.some(t => t.id === team));
     const won = g => g.teams.some(t => t.id === team && t.winner);
     // A chosen team shows its whole season. Otherwise the week filter applies.
