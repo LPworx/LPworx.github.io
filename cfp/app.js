@@ -32,7 +32,12 @@ function field(g) {
     (t.logo ? `<image href="${esc(t.logo)}" x="${x - 15}" y="50" width="30" height="30"/>` : "");
   const title = `${t.name.toUpperCase()} BALL`;
   s += pill(175, 8, Math.min(300, 40 + title.length * 8), 22, "#101a30", "#ffd600", title);
-  if (to !== null) s += pill(Math.min(285, Math.max(65, (x + X(to)) / 2)), 90, 66, 18, "#ffd600", "#101a30", to === 0 || to === 100 ? "GOAL" : `${f.togo} TO GO`);
+  if (to !== null) {
+    const nth = ["", "1ST", "2ND", "3RD", "4TH"][f.down] || "";
+    const tag = `${nth} & ${to === 0 || to === 100 ? "GOAL" : f.togo + " TO GO"}`.trim();
+    const w = 24 + tag.length * 9;
+    s += pill(Math.min(323 - w / 2, Math.max(27 + w / 2, (x + X(to)) / 2)), 86, w, 24, "#ffd600", "#101a30", tag);
+  }
   return `<div class="fd"><div class="fh${f.red ? " red" : ""}">\u{1F3C8} ${esc(t.name)} ball${f.text ? ", " + esc(f.text) : ""}</div>` +
     `<svg viewBox="0 0 350 130" role="img" aria-label="Ball position">${s}</svg>` +
     (f.last ? `<div class="m">${esc(f.last)}</div>` : "") + "</div>";
