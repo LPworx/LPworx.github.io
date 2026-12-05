@@ -18,6 +18,7 @@ function byDay(games) {
   return h || "<p>No games found.</p>";
 }
 const VIEWS = {
+  history: async () => HISTORY.html(await HISTORY.data()),
   scores: async () => byDay(await FEED()),
   playoff: async () => BRACKET.html(await FEED("seasontype=3&week=999")),
   schedule: async () => {
@@ -26,25 +27,30 @@ const VIEWS = {
     return byDay([...all.values()].filter(g => g.state === "pre").sort((a, b) => a.date - b.date));
   }
 };
-let view = "scores", timer, run = 0;
+let view = STORE.get("view", "scores"), timer, run = 0, restore = false;
+if (!VIEWS[view]) view = "scores";
 async function load() {
   clearTimeout(timer); const id = ++run;
   try {
     const h = await VIEWS[view](); if (id !== run) return;
-    out.innerHTML = h; if (view === "playoff") BRACKET.mount(); msg.textContent = "Updated " + fmt(new Date(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    out.innerHTML = h; if (view === "playoff") BRACKET.mount();
+    if (view === "history") HISTORY.mount(load);
+    if (restore) { restore = false; window.scrollTo(0, STORE.get("y-" + view, 0)); }
+    msg.textContent = "Updated " + fmt(new Date(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
   } catch (e) {
     if (id !== run) return;
     msg.textContent = "Could not reach the score feed. Retrying.";
     if (view === "playoff" && !out.innerHTML) { out.innerHTML = BRACKET.html([]); BRACKET.mount(); }
   }
-  timer = setTimeout(load, 30000);
+  if (view !== "history") timer = setTimeout(load, 30000);
 }
 function show(v) {
-  view = v; out.innerHTML = ""; msg.textContent = "Loading...";
+  view = v; STORE.set("view", v); restore = true; out.innerHTML = ""; msg.textContent = "Loading...";
   document.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   load();
 }
 document.querySelectorAll("button").forEach(b => b.onclick = () => show(b.dataset.v));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-show("scores");
+window.addEventListener("scroll", () => { if (!restore && out.innerHTML) STORE.set("y-" + view, window.scrollY); }, { passive: true });
+show(view);

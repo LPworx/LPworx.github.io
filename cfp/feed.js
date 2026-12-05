@@ -9,7 +9,7 @@ const FEED = (() => {
       tv: c.broadcast || (c.broadcasts || []).flatMap(b => b.names).join(", "),
       tbd: c.timeValid === false,
       teams: [...c.competitors].sort(a => a.homeAway === "away" ? -1 : 1).map(t => ({
-        name: t.team.shortDisplayName || t.team.displayName, logo: t.team.logo,
+        id: t.team.id, name: t.team.shortDisplayName || t.team.displayName, logo: t.team.logo,
         rank: t.curatedRank && t.curatedRank.current <= 25 ? t.curatedRank.current : null,
         score: t.score, winner: t.winner
       }))
