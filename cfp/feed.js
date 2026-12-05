@@ -41,10 +41,20 @@ const FEED = (() => {
     } catch (e) { /* keep the last rankings */ }
     return ranks;
   };
-  // Current overall record for one team, for opponents the FBS scoreboard only partly covers.
-  const records = {};
-  games.record = id => records[id] || (records[id] = json(BASE + "/teams/" + id)
-    .then(d => (d.team.record.items.find(i => i.type === "total") || {}).summary || "")
-    .catch(() => { delete records[id]; return ""; }));
+  // FCS opponents: the FBS scoreboard holds only some of their games, so read the FCS scoreboard too.
+  // The record covering the most games is the current one.
+  let fcs = null;
+  const played = s => s.split("-").reduce((n, x) => n + Number(x), 0);
+  const loadFcs = async () => {
+    const queries = [...Array.from({ length: 15 }, (_, i) => "seasontype=2&week=" + (i + 1)), "seasontype=3&week=1"];
+    const pages = await Promise.all(queries.map(q => json(URL.replace("groups=80", "groups=81") + "&" + q).catch(() => null)));
+    if (!pages.some(Boolean)) { fcs = null; return {}; }
+    const best = {};
+    pages.forEach(p => p && p.events.map(parse).forEach(g => g.teams.forEach(t => {
+      if (t.record && (!best[t.id] || played(t.record) > played(best[t.id]))) best[t.id] = t.record;
+    })));
+    return best;
+  };
+  games.record = id => (fcs || (fcs = loadFcs())).then(r => r[id] || "");
   return games;
 })();
