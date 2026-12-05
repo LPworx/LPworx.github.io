@@ -1,0 +1,76 @@
+// Drawn playoff bracket with pan and zoom.
+const BRACKET = (() => {
+  const W = 220, GAP = 40, H = 600, CW = 4 * W + 3 * GAP, CH = H + 30;
+  const NAMES = ["First Round", "Quarterfinals", "Semifinals", "Championship"];
+  const RES = [/first round/i, /quarterfinal/i, /semifinal/i, /national championship/i];
+  const COUNT = [4, 4, 2, 1];
+  let scale = null, pos = [0, 0];
+  const seeds = g => g ? g.teams.map(t => t.rank).filter(Boolean) : [];
+  // Order games so each one sits beside the game it feeds. Before seeds exist, keep date order.
+  function arrange(games) {
+    const r = RES.map((re, i) => games.filter(g => re.test(g.note)).slice(0, COUNT[i]));
+    const place = (list, groups) => {
+      const slots = groups.map(want => list.find(g => seeds(g).some(s => want.includes(s))));
+      const rest = list.filter(g => !slots.includes(g));
+      return { list: slots.map(g => g || rest.shift()), known: slots.map(Boolean) };
+    };
+    const qf = place(r[1], [[1], [4], [2], [3]]);
+    const r1 = place(r[0], [[8, 9], [5, 12], [7, 10], [6, 11]]);
+    const names = i => qf.list.slice(i, i + 2).flatMap(g => g ? g.teams.map(t => t.name) : []).filter(n => n !== "TBD");
+    const sf = [...r[2]];
+    if (sf[1] && sf[1].teams.some(t => names(0).includes(t.name)) || sf[0] && sf[0].teams.some(t => names(2).includes(t.name))) sf.reverse();
+    return { rounds: [r1.list, qf.list, sf, r[3]], seeded: qf.known.every(Boolean) && r1.known.every(Boolean) };
+  }
+  function box(g, x, y) {
+    if (!g) return `<div class="b" style="left:${x}px;top:${y}px">TBD</div>`;
+    const when = g.state === "pre" ? fmt(g.date, { month: "short", day: "numeric", ...(g.tbd && { timeZone: "America/New_York" }) }) + (g.tbd ? ", time TBD" : ", " + time(g.date)) : g.status;
+    return `<div class="b" style="left:${x}px;top:${y}px"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
+      g.teams.map(t => `<div class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + "</div>";
+  }
+  function html(games) {
+    const { rounds, seeded } = arrange(games);
+    let h = "", lines = "";
+    rounds.forEach((list, c) => {
+      const x = c * (W + GAP), n = COUNT[c];
+      h += `<div class="rn" style="left:${x}px">${NAMES[c]}</div>`;
+      for (let i = 0; i < n; i++) {
+        const mid = 30 + H * (i + .5) / n;
+        h += box(list[i], x, mid - 43);
+        if (c < 3 && (c > 0 || seeded)) {
+          const next = 30 + H * ((c ? Math.floor(i / 2) : i) + .5) / COUNT[c + 1];
+          lines += `M${x + W} ${mid}h${GAP / 2}V${next}h${GAP / 2}`;
+        }
+      }
+    });
+    return `<div class="zb"><button data-z="out">−</button><button data-z="fit">Fit</button><button data-z="in">+</button></div>` +
+      (seeded ? "" : `<div class="m">First round matchups connect once seeds are posted.</div>`) +
+      `<div id="vp"><div id="sz"><div id="cv" style="width:${CW}px;height:${CH}px"><svg width="${CW}" height="${CH}"><path d="${lines}" fill="none" stroke="#93a0b6" stroke-width="2"/></svg>${h}</div></div></div>`;
+  }
+  function mount() {
+    const vp = document.getElementById("vp"), cv = document.getElementById("cv"), sz = document.getElementById("sz");
+    const fit = () => (vp.clientWidth - 2) / CW;
+    // Zoom around the point (px, py) of the viewport.
+    function zoom(next, px = vp.clientWidth / 2, py = vp.clientHeight / 2) {
+      next = Math.min(2, Math.max(fit(), next));
+      const x = (vp.scrollLeft + px) / scale, y = (vp.scrollTop + py) / scale;
+      scale = next; apply(); vp.scrollLeft = x * scale - px; vp.scrollTop = y * scale - py;
+    }
+    function apply() { cv.style.transform = `scale(${scale})`; sz.style.width = CW * scale + "px"; sz.style.height = CH * scale + "px"; }
+    if (scale === null) scale = Math.max(fit(), .8);
+    apply(); [vp.scrollLeft, vp.scrollTop] = pos;
+    vp.onscroll = () => pos = [vp.scrollLeft, vp.scrollTop];
+    document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => zoom(b.dataset.z === "fit" ? fit() : scale * (b.dataset.z === "in" ? 1.25 : .8)));
+    let last = 0;
+    const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    vp.addEventListener("touchstart", e => { if (e.touches.length === 2) last = dist(e.touches); });
+    vp.addEventListener("touchmove", e => {
+      if (e.touches.length !== 2 || !last) return;
+      e.preventDefault();
+      const d = dist(e.touches), r = vp.getBoundingClientRect(), t = e.touches;
+      zoom(scale * d / last, (t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top);
+      last = d;
+    }, { passive: false });
+    vp.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); zoom(scale * Math.exp(-e.deltaY / 200)); } }, { passive: false });
+  }
+  return { html, mount };
+})();
