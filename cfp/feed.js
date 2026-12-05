@@ -23,9 +23,28 @@ const FEED = (() => {
       }))
     };
   };
-  return async query => {
+  const BASE = URL.split("/scoreboard")[0];
+  const json = async u => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const games = async query => {
     const r = await fetch(URL + (query ? "&" + query : ""), { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     return (await r.json()).events.map(parse).sort((a, b) => a.date - b.date);
   };
+  // Current poll: committee rankings when published, otherwise the first poll listed.
+  let ranks = null, ranksAt = 0;
+  games.ranks = async () => {
+    if (ranks && Date.now() - ranksAt < 600000) return ranks;
+    try {
+      const list = (await json(BASE + "/rankings")).rankings;
+      const poll = list.find(r => r.type === "cfp") || list[0];
+      ranks = Object.fromEntries(poll.ranks.map(r => [String(r.team.id), r.current])); ranksAt = Date.now();
+    } catch (e) { /* keep the last rankings */ }
+    return ranks;
+  };
+  // Current overall record for one team, for opponents the FBS scoreboard only partly covers.
+  const records = {};
+  games.record = id => records[id] || (records[id] = json(BASE + "/teams/" + id)
+    .then(d => (d.team.record.items.find(i => i.type === "total") || {}).summary || "")
+    .catch(() => { delete records[id]; return ""; }));
+  return games;
 })();

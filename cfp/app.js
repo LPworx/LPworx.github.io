@@ -29,11 +29,13 @@ function field(g) {
     `<div class="m"><span>\u2039 ${esc(g.teams[0].name)} goal</span><span>${esc(g.teams[1].name)} goal \u203A</span></div>` +
     (f.last ? `<div class="m">${esc(f.last)}</div>` : "") + "</div>";
 }
+let ranks = null;
+const rankOf = t => ranks ? ranks[t.id] : t.rank;
 function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
   return `<div class="g"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
     (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
-    g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}${esc(t.name)}${t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
+    g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}${esc(t.name)}${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + "</div>";
 }
 function byDay(games) {
   let last = "", h = "";
@@ -55,6 +57,7 @@ if (!VIEWS[view]) view = "scores";
 async function load() {
   clearTimeout(timer); const id = ++run;
   try {
+    ranks = await FEED.ranks();
     const h = await VIEWS[view](); if (id !== run) return;
     out.innerHTML = h; if (view === "playoff") BRACKET.mount();
     if (view === "history") HISTORY.mount(load);

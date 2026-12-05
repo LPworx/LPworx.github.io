@@ -13,7 +13,10 @@ const HISTORY = (() => {
     // Show each team's overall record, taken from its latest finished game.
     const latest = {};
     games.forEach(g => g.teams.forEach(t => { if (t.record) latest[t.id] = t.record; }));
-    games.forEach(g => g.teams.forEach(t => { t.record = latest[t.id] || ""; }));
+    const count = {};
+    games.forEach(g => g.teams.forEach(t => { count[t.id] = (count[t.id] || 0) + 1; }));
+    // Lower-division opponents get their record looked up directly.
+    games.forEach(g => g.teams.forEach(t => { t.record = latest[t.id] || ""; t.lookup = count[t.id] < 6; }));
     return cache = games;
   }
   const option = (v, text, cur) => `<option value="${esc(v)}" ${String(v) === cur ? "selected" : ""}>${esc(text)}</option>`;
@@ -37,6 +40,7 @@ const HISTORY = (() => {
       (shown.map(g => `<div class="m">${g.week}, ${day(g)}</div>` + card(g)).join("") || "<p>No games found.</p>");
   }
   function mount(redraw) {
+    document.querySelectorAll("#out [data-rec]").forEach(el => FEED.record(el.dataset.rec).then(r => { if (r) el.textContent = `(${r})`; }));
     // Tapping a team in a game card selects it in the team filter.
     const pick = document.querySelector('[data-f="team"]');
     const listed = new Set([...pick.options].map(o => o.value));
