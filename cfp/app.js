@@ -57,6 +57,7 @@ function byDay(games) {
 }
 const VIEWS = {
   history: async () => HISTORY.html(await HISTORY.data()),
+  stats: async () => STATS.html(await STATS.data(ranks)),
   scores: async () => byDay(await FEED()),
   playoff: async () => BRACKET.html(...await Promise.all([FEED("seasontype=3&week=999"), HISTORY.data().catch(() => [])])),
   schedule: async () => {
@@ -90,6 +91,7 @@ async function load() {
     const h = await VIEWS[view](); if (id !== run) return;
     out.innerHTML = h; if (view === "playoff") BRACKET.mount();
     if (view === "history") HISTORY.mount(load);
+    if (view === "stats") STATS.mount(load);
     if (restore) { restore = false; place(); }
     msg.textContent = "Updated " + fmt(new Date(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
   } catch (e) {
@@ -97,7 +99,7 @@ async function load() {
     msg.textContent = "Could not reach the score feed. Retrying.";
     if (view === "playoff" && !out.innerHTML) { out.innerHTML = BRACKET.html([]); BRACKET.mount(); }
   }
-  if (view !== "history") timer = setTimeout(load, 30000);
+  if (view !== "history" && view !== "stats") timer = setTimeout(load, 30000);
 }
 function show(v) {
   view = v; STORE.set("view", v); restore = true; out.innerHTML = ""; msg.textContent = "Loading...";
