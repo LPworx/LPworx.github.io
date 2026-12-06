@@ -1,13 +1,13 @@
-/* Packet Trail service worker. Bump CACHE_VERSION on every release. */
-const CACHE_VERSION = 1;
-const CACHE = "packettrail-v" + CACHE_VERSION;
+/* everaccrue service worker. Bump CACHE_VERSION on every release. */
+const CACHE_VERSION = 2;
+const CACHE = "everaccrue-v" + CACHE_VERSION;
 const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("packettrail-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("everaccrue-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const req = e.request;
