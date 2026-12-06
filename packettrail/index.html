@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packet Trail</title>
+<meta name="theme-color" content="#0b2240">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Packet Trail">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a blueprint trail map. Lessons open as full screen drills with a fat orange packet button. */
+:root{--bg:#0b2240;--panel:#12335a;--panel2:#194170;--line:#3d6a9c;--ink:#eaf3fc;--dim:#a3bcd6;--signal:#ff8a3d;--signal-d:#b9561a;--ok:#4fd1a1;--bad:#ff7a7a;--display:'Big Shoulders Display','Arial Narrow',sans-serif;--body:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);background-image:linear-gradient(rgba(163,188,214,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(163,188,214,.07) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:16px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--display);font-weight:900;letter-spacing:.03em;text-transform:uppercase;margin:0;text-wrap:balance;line-height:1.05}
+p{margin:0 0 .8em}
+button{font:inherit;color:inherit;cursor:pointer}
+code,pre{font-family:var(--mono);font-size:.88em}
+code{background:rgba(255,255,255,.09);padding:.1em .35em;border-radius:4px}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50"></canvas>
+
+<style>
+/* shared controls */
+.btn{border:0;border-radius:14px;padding:14px 22px;font-weight:600;font-size:1rem;letter-spacing:.02em;background:var(--signal);color:#1b0f05;box-shadow:0 5px 0 var(--signal-d);transition:transform .08s,box-shadow .08s,opacity .2s;width:100%}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--signal-d)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:10px 16px;width:auto}
+.btn.sm{width:auto;padding:10px 16px;font-size:.92rem}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px}
+.chip{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 14px;text-align:left;transition:transform .08s,border-color .15s,background .15s}
+.chip:hover:not(:disabled){border-color:var(--signal)}
+.chip.sel{border-color:var(--signal);background:var(--panel2)}
+.chip.ok{border-color:var(--ok);background:rgba(79,209,161,.16)}
+.chip.bad{border-color:var(--bad);background:rgba(255,122,122,.14);animation:shake .3s}
+.chip:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,61,.55)}50%{box-shadow:0 0 0 12px rgba(255,138,61,0)}}
+@keyframes pop{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+</style>
+
+<style>
+/* trail map */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:900;font-size:1.7rem;letter-spacing:.06em;text-transform:uppercase}
+.stats{display:flex;gap:8px;font-family:var(--mono);font-size:.8rem}
+.stat{border:2px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--panel)}
+.stat b{color:var(--signal)}
+.lvl{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+.lvl-top{display:flex;justify-content:space-between;align-items:baseline}
+.lvl-top h2{font-size:1.6rem}
+.lvl-top span{color:var(--dim);font-size:.85rem;font-family:var(--mono)}
+.track{height:12px;background:rgba(0,0,0,.35);border-radius:99px;overflow:hidden;border:2px solid var(--line)}
+.track i{display:block;height:100%;background:var(--signal);border-radius:99px;transition:width .4s}
+.unit{margin:30px 0 8px}
+.unit small{font-family:var(--mono);color:var(--signal);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+.unit h2{font-size:2.3rem;margin:2px 0}
+.unit p{color:var(--dim);margin:0}
+.step{display:flex;align-items:center;gap:16px;width:100%;background:none;border:0;padding:12px 0;text-align:left}
+.step.o1{padding-left:36px}.step.o2{padding-left:72px}.step.o3{padding-left:36px}
+.dot{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:1.7rem;background:var(--panel2);border:3px solid var(--line);color:var(--dim);transition:transform .1s}
+.step:not(:disabled):hover .dot{transform:scale(1.06)}
+.step.cur .dot{background:var(--signal);border-color:#ffc9a3;color:#1b0f05;animation:pulse 1.8s infinite}
+.step.done .dot{background:var(--ok);border-color:#b8f2dc;color:#06241a}
+.step:disabled{cursor:not-allowed;opacity:.55}
+.step b{display:block;font-family:var(--display);font-size:1.35rem;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.step span{color:var(--dim);font-size:.9rem;display:block}
+.step em{font-style:normal;font-family:var(--mono);font-size:.78rem;color:var(--signal);letter-spacing:.2em}
+.reset{margin-top:40px;text-align:center}
+</style>
+
+<style>
+/* lesson screen */
+.lesson{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;max-width:560px;margin:0 auto}
+.lbar{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.x{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--panel);font-size:1.1rem;line-height:1}
+.lbar .track{flex:1}
+.xp{font-family:var(--mono);font-size:.85rem;color:var(--signal)}
+.stage{flex:1;padding:8px 16px 24px;animation:pop .25s}
+.stage h2{font-size:2.1rem;margin-bottom:12px}
+.stage .q{font-family:var(--display);font-weight:800;font-size:1.7rem;text-transform:none;letter-spacing:.01em;margin-bottom:16px;line-height:1.15}
+.prose{font-size:1.05rem}
+.prose b{color:var(--signal);font-weight:600}
+.foot{position:sticky;bottom:0;padding:12px 16px 18px;background:linear-gradient(transparent,var(--bg) 22%)}
+.fb{margin-bottom:10px;border-radius:12px;padding:10px 14px;font-size:.95rem;display:none}
+.fb.ok{display:block;background:rgba(79,209,161,.16);border:2px solid var(--ok)}
+.fb.bad{display:block;background:rgba(255,122,122,.14);border:2px solid var(--bad)}
+.opts{display:grid;gap:10px}
+.opts .chip{font-size:1rem}
+pre.code{background:rgba(0,0,0,.4);border:2px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;overflow-x:auto;white-space:pre;line-height:1.5;color:#d6e8fa}
+pre.code .k{color:var(--signal)}
+pre.code .g{color:var(--ok)}
+.bank,.slots{display:flex;flex-wrap:wrap;gap:8px;min-height:52px}
+.slots{flex-direction:column;flex-wrap:nowrap;border:2px dashed var(--line);border-radius:12px;padding:8px;margin-bottom:14px}
+.slots .chip{display:flex;gap:10px;align-items:center}
+.slots .n{font-family:var(--display);font-weight:900;color:var(--signal);font-size:1.2rem;min-width:1.2em}
+.empty{color:var(--dim);font-size:.9rem;padding:6px}
+.pairs{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:stretch}
+.pairs .chip{font-family:var(--mono);font-weight:500}
+.mcol{display:grid;gap:10px}
+.rcard{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:22px 16px;text-align:center;margin-bottom:14px;animation:pop .2s}
+.rcard b{display:block;font-family:var(--display);font-size:2.2rem;letter-spacing:.03em;text-transform:uppercase}
+.rcard span{color:var(--dim)}
+.rwhy{min-height:3.2em;color:var(--ok);font-size:.95rem;text-align:center;margin-top:8px}
+.bk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bk .chip{text-align:center;font-weight:600}
+.cnt{text-align:center;font-family:var(--mono);color:var(--dim);font-size:.8rem;margin-bottom:8px}
+</style>
+
+<style>
+/* simulations */
+.sim{display:grid;gap:12px}
+.hops{display:grid;gap:8px}
+.hop{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--panel);opacity:.55;transition:all .25s}
+.hop.on{opacity:1;border-color:var(--signal);background:var(--panel2);transform:translateX(6px)}
+.hop.seen{opacity:.9}
+.hop i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--line)}
+.hop.on i{background:var(--signal);box-shadow:0 0 0 5px rgba(255,138,61,.3)}
+.hop b{font-family:var(--display);font-size:1.15rem;letter-spacing:.04em;text-transform:uppercase;display:block;line-height:1.1}
+.hop small{color:var(--dim)}
+.say{background:rgba(0,0,0,.35);border-left:4px solid var(--signal);border-radius:8px;padding:10px 12px;min-height:3.4em}
+.tlist{display:flex;flex-wrap:wrap;gap:8px}
+.tlist .chip{padding:8px 12px;text-align:center}
+.rs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.rs i{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:.7rem;background:rgba(255,122,122,.18);border:2px solid var(--bad);transition:all .25s}
+.rs i.new{background:rgba(79,209,161,.2);border-color:var(--ok)}
+input[type=range]{width:100%;accent-color:var(--signal);height:32px}
+.read{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.85rem;color:var(--dim)}
+.read b{color:var(--ink)}
+.layers{display:grid;gap:8px}
+.lay{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel)}
+.lay.hit{border-color:var(--signal);background:var(--panel2)}
+.tag{font-family:var(--mono);border-radius:8px;padding:2px 10px;font-size:.85rem;border:2px solid var(--line)}
+.tag.v1{border-color:var(--bad);color:var(--bad)}
+.tag.v2{border-color:var(--ok);color:var(--ok)}
+.tag.none{color:var(--dim)}
+.phone{text-align:center;border:3px solid var(--ink);border-radius:18px;padding:12px;background:#07162b}
+.phone b{font-family:var(--mono);font-size:1.3rem}
+.log{font-family:var(--mono);font-size:.8rem;color:var(--dim);min-height:2.6em}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.got{display:flex;gap:8px;flex-wrap:wrap}
+.got span{font-family:var(--mono);border:2px solid var(--line);border-radius:8px;padding:2px 10px;color:var(--dim)}
+.got span.y{border-color:var(--ok);color:var(--ok)}
+</style>
+
+<style>
+/* finish screen */
+.fin{min-height:100vh;min-height:100dvh;display:grid;place-content:center;gap:18px;text-align:center;padding:24px;max-width:480px;margin:0 auto}
+.fin h1{font-size:3.4rem;color:var(--signal)}
+.stars{font-family:var(--display);font-weight:900;font-size:3rem;letter-spacing:.2em;color:var(--signal)}
+.stars .off{color:var(--line)}
+.sum{display:flex;justify-content:center;gap:10px}
+.sum div{border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 16px;min-width:96px}
+.sum b{display:block;font-family:var(--display);font-size:1.8rem;color:var(--signal)}
+.sum span{font-size:.8rem;color:var(--dim)}
+</style>
+
+<script>
+/* ---------- saved progress ---------- */
+const STORE='packet-trail-v1';
+let S={xp:0,done:{},streak:0,last:''};
+try{const r=JSON.parse(localStorage.getItem(STORE)||'null');if(r)Object.assign(S,r)}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}};
+const dstr=d=>d.toLocaleDateString('en-CA');
+const shownStreak=()=>{const t=new Date(),y=new Date();y.setDate(t.getDate()-1);return(S.last===dstr(t)||S.last===dstr(y))?S.streak:0};
+function touchStreak(){const t=new Date(),y=new Date();y.setDate(t.getDate()-1);if(S.last===dstr(t))return;S.streak=S.last===dstr(y)?S.streak+1:1;S.last=dstr(t)}
+const TITLES=['Packet','Frame','Router','Gateway','Edge Node','Root Server'];
+
+/* ---------- lesson content ---------- */
+const UNITS=[
+{id:'dns',tag:'Unit 1',title:'DNS',sub:'How a name becomes an address',lessons:[
+ {id:'phonebook',title:'The Phone Book',blurb:'What DNS actually does',steps:[
+  {t:'read',title:'Computers count in numbers',body:`<p>Your phone cannot connect to <b>lpworx.com</b>. It can only connect to a number called an <b>IP address</b>, like <code>203.0.113.7</code>.</p><p><b>DNS</b> is the phone book that turns a name you remember into the number a computer needs. Every page load starts with this lookup.</p>`},
+  {t:'choice',q:'What job does DNS do?',o:['Encrypts your traffic','Turns a domain name into an IP address','Stores the files for a website','Blocks malicious sites'],a:1,why:'DNS only answers one question: what is the address for this name? Hosting, encryption and blocking are separate jobs.'},
+  {t:'sim',k:'dns'},
+  {t:'order',q:'Put the lookup in order, first to last.',items:['Your device asks its resolver','The resolver asks a root server','The root points to the .com servers','The .com servers point to the domain’s nameserver','The nameserver gives back the IP address'],why:'Each server only knows who to ask next, until the nameserver for the domain holds the real answer.'},
+  {t:'choice',q:'You open lpworx.com again a minute later. What does the resolver skip?',o:['Every upstream question. It answers from its saved copy','Only the root server','Nothing, it always asks again','Only the nameserver'],a:0,why:'Resolvers keep answers for a while. A saved answer means no trip to root, .com or the nameserver at all.'}
+ ]},
+ {id:'records',title:'Record Types',blurb:'A, CNAME, TXT and friends',steps:[
+  {t:'read',title:'A domain is a list of records',body:`<p>When you open the DNS tab in Cloudflare you see rows. Each row is a <b>record</b> with a <b>type</b>, a <b>name</b> and a <b>value</b>.</p><pre class="code"><span class="k">podcast</span>  CNAME  LPworx.github.io\n<span class="k">@</span>        A      203.0.113.7\n<span class="k">@</span>        TXT    "verify-me-abc123"</pre><p>The type tells the world how to read the value. <code>@</code> means the bare domain.</p>`},
+  {t:'match',q:'Match each record type to its job.',pairs:[['A','Name to an IPv4 address'],['AAAA','Name to an IPv6 address'],['CNAME','Name is an alias of another name'],['MX','Where the domain’s email goes'],['TXT','Free text, often used as proof of ownership']],why:'A and AAAA give addresses. CNAME points to another name. MX handles mail. TXT carries notes and proofs.'},
+  {t:'choice',q:'podcast.lpworx.com should serve whatever LPworx.github.io serves. Which record fits?',o:['A record with a copied IP','CNAME pointing to LPworx.github.io','MX record','TXT record'],a:1,why:'A CNAME follows the target name, so if GitHub changes its servers your subdomain keeps working without you touching it.'},
+  {t:'choice',q:'GitHub asks you to add a TXT record to verify a custom domain. What does it prove?',o:['Your site loads fast','You control the domain’s DNS','Your email works','Your repo is public'],a:1,why:'Only the real owner can edit the DNS records, so a secret value placed there proves control.'},
+  {t:'choice',q:'A Cloudflare record is Proxied (orange cloud). What IP do visitors get when they look it up?',o:['Your origin server’s real IP','Cloudflare’s IPs','No IP at all','Always 127.0.0.1'],a:1,why:'Proxied means traffic goes through Cloudflare first. That hides the origin and lets Cloudflare cache, filter and speed things up.'}
+ ]},
+ {id:'ttl',title:'TTL and Waiting',blurb:'Why changes take time',steps:[
+  {t:'read',title:'Every answer has a shelf life',body:`<p>Each record carries a <b>TTL</b>, short for time to live. It is the number of seconds a resolver may reuse the answer before asking again.</p><p>Long TTL means fewer lookups and faster pages. Short TTL means changes show up sooner. That trade is the whole game.</p>`},
+  {t:'sim',k:'ttl'},
+  {t:'choice',q:'You will move a site to a new host on Saturday. What should you do on Friday?',o:['Raise the TTL to 1 day','Lower the TTL to a few minutes','Delete the record','Nothing, TTL does not matter'],a:1,why:'Lower it ahead of time so old cached copies expire fast. After the move is stable, raise it again.'},
+  {t:'choice',q:'A record has TTL 3600. You change its IP. What is the longest anyone might still see the old IP?',o:['About 1 minute','About 1 hour','About 1 day','Forever'],a:1,why:'3600 seconds is one hour. A resolver that cached it just before your change keeps the old answer until its timer runs out.'}
+ ]}
+]},
+{id:'http',tag:'Unit 2',title:'HTTP and friends',sub:'What happens after you have the address',lessons:[
+ {id:'reqres',title:'Ask and Receive',blurb:'Requests and responses',steps:[
+  {t:'read',title:'A page load is a conversation',body:`<p>Your browser sends a <b>request</b>. The server sends back a <b>response</b>. That is HTTP.</p><pre class="code"><span class="k">GET</span> /podcast/ HTTP/1.1\nHost: podcast.lpworx.com\nAccept: text/html\n\nHTTP/1.1 <span class="g">200 OK</span>\nContent-Type: text/html\n\n&lt;html&gt;...</pre><p>The request has a <b>method</b>, a <b>path</b> and <b>headers</b>. The response has a <b>status</b>, headers and a <b>body</b>.</p>`},
+  {t:'choice',q:'Which part of a request says what you want to do?',o:['The Host header','The method, like GET or POST','The status code','The body of the response'],a:1,why:'GET means read. POST means send data. DELETE means remove. The method is the verb of the sentence.'},
+  {t:'sim',k:'poke'},
+  {t:'choice',q:'You submit a form with new data to save. Which method fits best?',o:['GET','POST','STATUS','HEADER'],a:1,why:'GET is for fetching. POST sends data for the server to act on, like saving a form.'}
+ ]},
+ {id:'status',title:'Status Quick Draw',blurb:'Read the numbers fast',steps:[
+  {t:'read',title:'Three digits tell the story',body:`<p>The first digit of a status code is the family:</p><p><b>2xx</b> worked. <b>3xx</b> look somewhere else. <b>4xx</b> the request has a problem. <b>5xx</b> the server has a problem.</p><p>Next up is a rapid sorting round. Tap the family each code belongs to.</p>`},
+  {t:'rapid',q:'Sort the status code.',buckets:['2xx Worked','3xx Go elsewhere','4xx Bad request','5xx Server broke'],cards:[['200 OK','Here is the page',0,'Success. The normal good answer.'],['404 Not Found','Nothing at that path',2,'The address exists but that path does not.'],['301 Moved Permanently','Use a new address',1,'A permanent redirect. Browsers remember it.'],['500 Internal Server Error','The server crashed on this',3,'The server hit an error it could not handle.'],['403 Forbidden','You may not see this',2,'The server understood and refused.'],['304 Not Modified','Your saved copy is still good',1,'A 3xx that says reuse your cache.'],['502 Bad Gateway','A server behind got a bad reply',3,'A proxy like Cloudflare got a bad answer from the server behind it.'],['201 Created','New thing saved',0,'Success, and something new now exists.'],['429 Too Many Requests','Slow down',2,'Rate limiting. The caller sent too much too fast.'],['503 Service Unavailable','Overloaded or down for now',3,'The server cannot take requests right now.']],why:''},
+  {t:'choice',q:'Your site shows a 502 from Cloudflare. Where is the likely problem?',o:['In your browser','Behind Cloudflare, at the origin or worker it talks to','In your DNS TTL','Your phone has no signal'],a:1,why:'502 means Cloudflare reached for the server behind it and got a bad or empty answer. Look at the origin, not at the visitor.'}
+ ]},
+ {id:'tls',title:'The Padlock',blurb:'HTTPS and certificates',steps:[
+  {t:'read',title:'Postcards versus locked boxes',body:`<p>Plain HTTP is a postcard. Anyone who carries it can read it. <b>HTTPS</b> puts the same message in a locked box.</p><p>The lock comes from <b>TLS</b>. The server shows a <b>certificate</b> that says <code>I am really lpworx.com</code>, signed by an authority your browser already trusts.</p>`},
+  {t:'order',q:'Order the handshake before any page data moves.',items:['Browser says hello and lists the encryption it supports','Server answers and sends its certificate','Browser checks the certificate is valid and matches the name','Both sides agree on a secret key','Encrypted HTTP traffic begins'],why:'Trust first, keys second, data last. If the certificate check fails you get the scary warning page.'},
+  {t:'choice',q:'A certificate proves which of these?',o:['The site is free of bugs','The server really is the domain you typed','The owner is a good person','The page will load quickly'],a:1,why:'It proves identity of the name, and enables encryption. It says nothing about the site being good.'},
+  {t:'choice',q:'You just added a custom domain on GitHub Pages and the browser says Not secure. Most likely cause?',o:['Your files are too big','The certificate for the new domain is not issued yet','The TTL is too long','Your resolver is broken'],a:1,why:'GitHub issues the certificate after it sees your DNS pointing correctly. It can take a while, then the Enforce HTTPS box becomes available.'}
+ ]},
+ {id:'cache',title:'Why Is It Stale?',blurb:'Caches, CDNs, service workers',steps:[
+  {t:'read',title:'Copies of copies',body:`<p>Between your phone and the real file there can be several saved copies: the <b>service worker cache</b> in your app, the browser cache, Cloudflare’s <b>edge cache</b>, and finally the origin on GitHub.</p><p>The closest copy answers first. That is great for speed and terrible when you just pushed a fix.</p>`},
+  {t:'sim',k:'cache'},
+  {t:'choice',q:'What does bumping the cache version name in your service worker actually do?',o:['Speeds up GitHub','Makes the app treat its saved files as old, delete them and fetch fresh ones','Changes your DNS','Purges Cloudflare'],a:1,why:'The worker stores files under a named cache. A new name means the old cache gets dropped and everything is downloaded again.'},
+  {t:'choice',q:'You pushed an update. Cloudflare still serves the old app.js. What fixes the edge copy?',o:['Wait for the TTL, or purge the cache in Cloudflare','Reboot your phone','Lower your IP address','Change the status code'],a:0,why:'Either the edge copy expires on its own, or you purge it. Your phone cannot clear a copy that lives on Cloudflare’s servers.'}
+ ]},
+ {id:'cors',title:'The Browser Bouncer',blurb:'CORS and your Workers',steps:[
+  {t:'read',title:'Who may read this response?',body:`<p>Your page on <b>lpworx.com</b> calls another origin, like an API. The browser pauses and checks: did that server say lpworx.com may read the answer?</p><p>The server says yes with a header: <code>Access-Control-Allow-Origin</code>. No header, and the browser hides the response from your script. This is <b>CORS</b>.</p>`},
+  {t:'rapid',q:'Who does it?',buckets:['Browser','Server'],cards:[['Blocks your script from reading the reply','CORS rule enforcement',0,'The browser enforces CORS. The request often still reaches the server.'],['Sends Access-Control-Allow-Origin','Opting in to sharing',1,'The server grants permission with a response header.'],['Decides if the cross-origin answer is exposed','The final gate',0,'Your script only sees the reply if the browser allows it.'],['Adds the allowed origin to its response','Fix lives here',1,'You fix CORS on the server or Worker, never in the page.']],why:''},
+  {t:'choice',q:'Console says: No Access-Control-Allow-Origin header is present. Where do you fix it?',o:['In the page’s JavaScript','In the response from the server or Worker being called','In your DNS records','In your phone settings'],a:1,why:'The page cannot grant itself permission. The called server must send the header, which is what a Worker proxy can add.'},
+  {t:'choice',q:'Why put a Cloudflare Worker in front of the eBay API?',o:['It makes eBay free','It keeps secret keys off the page and can add the CORS header your page needs','It changes eBay’s DNS','It removes the need for HTTPS'],a:1,why:'Anything in page code is visible to visitors. A Worker holds the secret and answers your page with the right headers.'}
+ ]}
+]},
+{id:'cap',tag:'Unit 3',title:'Capstone',sub:'Put the whole trail together',lessons:[
+ {id:'trace',title:'Trace the Trip',blurb:'Load a page, then debug four failures',steps:[
+  {t:'order',q:'Order everything that happens when you open podcast.lpworx.com.',items:['Resolver looks up the name and returns Cloudflare’s IP','Browser opens a connection and checks the TLS certificate','Browser sends GET / with the Host header','Cloudflare checks its edge cache, then asks GitHub Pages on a miss','A 200 response with HTML comes back','The page runs and calls a Worker, which the browser CORS checks'],why:'Name, then trust, then request, then caches, then response, then the page’s own calls.'},
+  {t:'choice',q:'Browser error: DNS_PROBE_FINISHED_NXDOMAIN on a brand new subdomain.',o:['The name does not exist in DNS yet. Check the record','The certificate expired','Cloudflare returned a 502','CORS blocked it'],a:0,why:'NXDOMAIN means no such name. The record is missing, misspelled or not saved.'},
+  {t:'choice',q:'The new subdomain works for you but a friend still gets an error an hour later.',o:['Their resolver cached the old "no such name" answer and is waiting out its timer','Their phone is too old','Your Worker is down','GitHub banned them'],a:0,why:'Resolvers cache negative answers too. Different resolvers expire at different times, so people see changes at different moments.'},
+  {t:'choice',q:'The page loads but the eBay data is empty. Console mentions CORS.',o:['Lower the TTL','Add Access-Control-Allow-Origin to the Worker’s response','Buy a new domain','Change the status to 200 in the page'],a:1,why:'The call worked but the browser hid the reply. The Worker response needs the header naming your origin.'},
+  {t:'choice',q:'You pushed a fix and bumped the service worker cache, but your phone still shows the old app.js.',o:['The Cloudflare edge copy is probably still old. Purge it, then reload','DNS is broken','The certificate is wrong','HTTP needs a new method'],a:0,why:'Fixing the closest cache is not enough if the next layer still holds the old file. Work through every layer in the path.'}
+ ]}
+]}
+];
+const ALL=UNITS.flatMap(u=>u.lessons);
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const app=$('#app');
+const shuffle=(a,keep)=>{let b;do{b=a.map((v,i)=>[Math.random(),i,v]).sort((x,y)=>x[0]-y[0]).map(x=>x[2])}while(keep&&a.length>1&&b.every((v,i)=>v===a[i]));return b};
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild};
+
+/* ---------- trail view ---------- */
+const LOGO=`<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="3" y="9" width="30" height="18" rx="5" fill="none" stroke="#a3bcd6" stroke-width="2.5"/><circle cx="12" cy="18" r="4.5" fill="#ff8a3d"/><path d="M20 18h9" stroke="#ff8a3d" stroke-width="3" stroke-linecap="round"/></svg>`;
+function home(){
+  const lvl=Math.min(Math.floor(S.xp/100),5),into=lvl>=5?100:S.xp%100;
+  const curIdx=ALL.findIndex(l=>!S.done[l.id]);
+  let n=0,html=`<div class="wrap"><div class="hud"><div class="brand">${LOGO}Packet Trail</div><div class="stats"><div class="stat">STREAK <b>${shownStreak()}</b></div><div class="stat">XP <b>${S.xp}</b></div></div></div>
+  <div class="lvl"><div class="lvl-top"><h2>Level ${lvl+1} · ${TITLES[lvl]}</h2><span>${lvl>=5?'MAX':into+' / 100 XP'}</span></div><div class="track"><i style="width:${into}%"></i></div></div>`;
+  UNITS.forEach(u=>{
+    html+=`<div class="unit"><small>${u.tag}</small><h2>${u.title}</h2><p>${u.sub}</p></div>`;
+    u.lessons.forEach(l=>{
+      const i=n++,done=S.done[l.id],open=i===0||S.done[ALL[i-1].id],cur=i===curIdx;
+      html+=`<button class="step o${i%4} ${done?'done':''} ${cur?'cur':''}" data-i="${i}" ${open?'':'disabled'}><span class="dot">${done?'✓':i+1}</span><span><b>${l.title}</b><span>${l.blurb}</span>${done?`<em>${'★'.repeat(done)}${'☆'.repeat(3-done)}</em>`:''}</span></button>`;
+    });
+  });
+  html+=`<div class="reset"><button class="btn ghost sm" id="rs">Reset progress</button><p style="color:var(--dim);font:12px var(--mono);margin-top:14px">v${APP_VERSION}</p></div></div>`;
+  app.innerHTML=html;
+  app.querySelectorAll('.step').forEach(b=>b.onclick=()=>startLesson(+b.dataset.i));
+  let armed=false;const rs=$('#rs');rs.onclick=()=>{if(!armed){armed=true;rs.textContent='Tap again to erase everything';return}S={xp:0,done:{},streak:0,last:''};save();home()};
+  window.scrollTo(0,0);
+}
+
+/* ---------- lesson runner ---------- */
+let R=null;
+function startLesson(i){R={lesson:ALL[i],idx:i,s:0,mistakes:0,xp:0,solved:false,stepMiss:false};drawLesson()}
+function drawLesson(){
+  const L=R.lesson,total=L.steps.length;
+  app.innerHTML=`<div class="lesson"><div class="lbar"><button class="x" id="qx" aria-label="Leave lesson">✕</button><div class="track"><i style="width:${R.s/total*100}%"></i></div><div class="xp">+${R.xp}</div></div><div class="stage" id="stage"></div><div class="foot"><div class="fb" id="fb" role="status"></div><button class="btn" id="go">Continue</button></div></div>`;
+  $('#qx').onclick=home;
+  const st=L.steps[R.s],stage=$('#stage'),go=$('#go');
+  R.solved=false;R.stepMiss=false;
+  go.textContent=R.s===total-1?'Finish':'Continue';
+  go.onclick=()=>{R.s++;if(R.s>=total)finish();else drawLesson()};
+  const ctx={
+    ready(){R.solved=true;go.disabled=false},
+    done(msg){if(R.solved)return;R.solved=true;R.xp+=R.stepMiss?5:10;go.disabled=false;$('.xp').textContent='+'+R.xp;fb(msg,'ok');go.focus({preventScroll:true})},
+    wrong(msg){R.mistakes++;R.stepMiss=true;if(msg)fb(msg,'bad')}
+  };
+  go.disabled=true;
+  RENDER[st.t](stage,st,ctx);
+  window.scrollTo(0,0);
+}
+function fb(msg,kind){const f=$('#fb');if(!f)return;f.className='fb '+(msg?kind:'');f.textContent=msg||''}
+
+const RENDER={
+  read(st_el,st,ctx){st_el.innerHTML=`<h2>${st.title}</h2><div class="prose">${st.body}</div>`;ctx.ready()},
+  choice(box,st,ctx){
+    box.innerHTML=`<div class="q">${st.q}</div><div class="opts"></div>`;
+    const wrap=$('.opts',box),order=shuffle(st.o.map((t,i)=>[t,i]),true);
+    order.forEach(([t,i])=>{const b=el(`<button class="chip">${t}</button>`);
+      b.onclick=()=>{if(i===st.a){b.classList.add('ok');wrap.querySelectorAll('button').forEach(x=>x.disabled=true);ctx.done(st.why)}else{b.classList.add('bad');b.disabled=true;ctx.wrong('Not quite. Pick another.')}};
+      wrap.append(b)});
+  },
+  order(box,st,ctx){
+    box.innerHTML=`<div class="q">${st.q}</div><div class="slots" id="sl"></div><div class="bank" id="bk"></div><div style="margin-top:14px"><button class="btn sm" id="chk" disabled>Check order</button></div>`;
+    const bank=shuffle(st.items,true);let placed=[];
+    const draw=()=>{
+      $('#sl').innerHTML=placed.length?'':'<div class="empty">Tap steps below to place them here.</div>';
+      placed.forEach((t,k)=>{const c=el(`<button class="chip"><span class="n">${k+1}</span><span>${t}</span></button>`);c.onclick=()=>{placed.splice(k,1);draw()};$('#sl').append(c)});
+      $('#bk').innerHTML='';
+      bank.filter(t=>!placed.includes(t)).forEach(t=>{const c=el(`<button class="chip">${t}</button>`);c.onclick=()=>{placed.push(t);draw()};$('#bk').append(c)});
+      $('#chk').disabled=placed.length!==st.items.length;
+    };
+    draw();
+    $('#chk').onclick=()=>{
+      const good=placed.filter((t,k)=>t===st.items[k]).length;
+      if(good===st.items.length){$('#chk').disabled=true;$('#sl').querySelectorAll('.chip').forEach(c=>{c.classList.add('ok');c.disabled=true});ctx.done(st.why)}
+      else{ctx.wrong(good+' of '+st.items.length+' are in the right spot. Tap a step to pull it out and try again.');[...$('#sl').children].forEach((c,k)=>{if(placed[k]!==st.items[k]){c.classList.remove('bad');void c.offsetWidth;c.classList.add('bad')}})}
+    };
+  },
+  match(box,st,ctx){
+    box.innerHTML=`<div class="q">${st.q}</div><div class="pairs"><div class="mcol" id="lc"></div><div class="mcol" id="rc"></div></div>`;
+    let sel=null,left=0;const L=[],Rr=[];
+    st.pairs.forEach(([a,b],i)=>{const c=el(`<button class="chip">${a}</button>`);c.dataset.i=i;L.push(c);$('#lc').append(c)});
+    shuffle(st.pairs.map((p,i)=>[p[1],i]),true).forEach(([b,i])=>{const c=el(`<button class="chip" style="font-family:var(--body)">${b}</button>`);c.dataset.i=i;Rr.push(c);$('#rc').append(c)});
+    L.forEach(c=>c.onclick=()=>{L.forEach(x=>x.classList.remove('sel'));sel=c;c.classList.add('sel')});
+    Rr.forEach(c=>c.onclick=()=>{
+      if(!sel){fb('Tap a record type on the left first.','bad');return}
+      if(sel.dataset.i===c.dataset.i){sel.classList.remove('sel');sel.classList.add('ok');c.classList.add('ok');sel.disabled=c.disabled=true;sel=null;fb('','');if(++left===st.pairs.length)ctx.done(st.why)}
+      else{c.classList.remove('bad');void c.offsetWidth;c.classList.add('bad');ctx.wrong('That is not the match. Try again.');setTimeout(()=>c.classList.remove('bad'),400)}
+    });
+  },
+  rapid(box,st,ctx){
+    const cards=shuffle(st.cards);let k=0,lock=false;
+    box.innerHTML=`<div class="q">${st.q}</div><div class="cnt" id="cn"></div><div id="cd"></div><div class="bk" id="bk"></div><div class="rwhy" id="rw"></div>`;
+    st.buckets.forEach((b,i)=>{const c=el(`<button class="chip">${b}</button>`);c.dataset.i=i;$('#bk').append(c)});
+    if(st.buckets.length===2)$('#bk').style.gridTemplateColumns='1fr 1fr';
+    const show=()=>{const c=cards[k];$('#cn').textContent=(k+1)+' / '+cards.length;$('#cd').innerHTML=`<div class="rcard"><b>${c[0]}</b><span>${c[1]}</span></div>`;$('#bk').querySelectorAll('.chip').forEach(x=>x.className='chip')};
+    show();
+    $('#bk').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+      if(lock)return;const c=cards[k];
+      if(+b.dataset.i===c[2]){lock=true;b.classList.add('ok');$('#rw').textContent=c[3];setTimeout(()=>{if(!$('#rw'))return;lock=false;$('#rw').textContent='';k++;if(k>=cards.length){$('#cd').innerHTML='';$('#cn').textContent='';ctx.done('Round complete. '+(R.stepMiss?'Run it again later for a clean sweep.':'Clean sweep.'))}else show()},1100)}
+      else{b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');ctx.wrong('')}
+    });
+  },
+  sim(box,st,ctx){SIMS[st.k](box,ctx)}
+};
+
+/* ---------- simulations ---------- */
+const SIMS={
+  dns(box,ctx){
+    const hops=[['Your phone','','Asks: "What is the IP for lpworx.com?"'],['Resolver','your ISP or 1.1.1.1','Nothing saved yet. Asks a root server.'],['Root server','the top of the tree','"I do not know lpworx.com, but the .com servers do. Ask them."'],['.com server','knows every .com','"lpworx.com is run by nameservers at Cloudflare. Ask them."'],['Nameserver','the source of truth','"lpworx.com is 203.0.113.7" (example address)']];
+    box.innerHTML=`<h2>Follow the question</h2><div class="sim"><div class="hops" id="hp"></div><div class="say" id="sy">Press the button to send the question on its way.</div><button class="btn" id="nx">Send to next server</button></div>`;
+    let path=[0,1,2,3,4],p=-1,phase='first';
+    const draw=()=>{$('#hp').innerHTML='';hops.forEach((h,i)=>{const on=path[p]===i,seen=p>=0&&path.slice(0,p).includes(i);$('#hp').append(el(`<div class="hop ${on?'on':''} ${seen?'seen':''}"><i></i><div><b>${h[0]}</b><small>${h[1]}</small></div></div>`))})};
+    const say=t=>$('#sy').textContent=t,nx=$('#nx');
+    draw();
+    nx.onclick=()=>{
+      if(phase==='first'){
+        p++;draw();say(hops[path[p]][2]);
+        if(p===path.length-1){phase='again';say(hops[4][2]+' The answer travels back and the resolver saves it.');nx.textContent='Visit again, answer cached';ctx.done('That was the long road. Four hops to learn one number.')}
+      }else if(phase==='again'){
+        phase='replay';path=[0,1];p=0;draw();say('Second visit. '+hops[0][2]);nx.textContent='Send to next server';
+      }else{
+        p=1;draw();say('Resolver: "I remember this one. 203.0.113.7." Done in two hops.');nx.disabled=true;
+      }
+    };
+  },
+  ttl(box,ctx){
+    const seeds=[.06,.14,.22,.31,.4,.48,.57,.66,.74,.83,.92,1],opts=[['1 min',60],['5 min',300],['1 hour',3600],['1 day',86400]];
+    let ttl=3600,t=0;
+    box.innerHTML=`<h2>Beat the clock</h2><div class="prose"><p>You just changed your site’s IP. These 12 resolvers each saved the old answer at a random moment. <b>Goal: get all 12 on the new IP within 10 minutes.</b></p></div><div class="sim"><div class="tlist" id="to"></div><div class="rs" id="rs"></div><input type="range" id="tm" min="0" max="600" value="0" aria-label="Minutes since change"><div class="read"><span>Time since change <b id="tl"></b></span><span>Still on old IP <b id="old"></b></span></div></div>`;
+    opts.forEach(([n,v])=>{const c=el(`<button class="chip ${v===ttl?'sel':''}">TTL ${n}</button>`);c.onclick=()=>{ttl=v;$('#to').querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');upd()};$('#to').append(c)});
+    const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    const upd=()=>{t=+$('#tm').value;let n=0;$('#rs').innerHTML='';seeds.forEach((s,i)=>{const nw=t>=s*ttl;if(nw)n++;$('#rs').append(el(`<i class="${nw?'new':''}">${nw?'NEW':'OLD'}</i>`))});$('#tl').textContent=fmt(t);$('#old').textContent=(12-n)+' of 12';if(n===12)ctx.done('With a short TTL every resolver refreshed inside the window. A 1 hour or 1 day TTL could not.')};
+    $('#tm').oninput=upd;upd();
+  },
+  poke(box,ctx){
+    const paths=['/','/podcast','/podcast/','/nothing-here'],got=new Set();let method='GET',path='/';
+    const resp={'GET /':[200,'OK','content-type: text/html','<h1>LPworx</h1>'],'GET /podcast':[301,'Moved Permanently','location: /podcast/',''],'GET /podcast/':[200,'OK','content-type: text/html','<h1>LP’s Podcast</h1>'],'GET /nothing-here':[404,'Not Found','content-type: text/html','<h1>404</h1>']};
+    box.innerHTML=`<h2>Poke the server</h2><div class="prose"><p>This is a practice server. Send requests and collect three different status codes: <b>200, 301 and 404</b>.</p></div><div class="sim"><div class="tlist" id="mt"></div><div class="tlist" id="pt"></div><button class="btn sm" id="sd">Send request</button><pre class="code" id="out">Pick a method and path, then send.</pre><div class="got" id="gt"></div></div>`;
+    ['GET','POST'].forEach(m=>{const c=el(`<button class="chip ${m===method?'sel':''}">${m}</button>`);c.onclick=()=>{method=m;[...$('#mt').children].forEach(x=>x.classList.toggle('sel',x===c))};$('#mt').append(c)});
+    paths.forEach(p=>{const c=el(`<button class="chip ${p===path?'sel':''}"><code>${p}</code></button>`);c.onclick=()=>{path=p;[...$('#pt').children].forEach(x=>x.classList.toggle('sel',x===c))};$('#pt').append(c)});
+    const chips=()=>{$('#gt').innerHTML=[200,301,404].map(c=>`<span class="${got.has(c)?'y':''}">${c}${got.has(c)?' ✓':''}</span>`).join('')};chips();
+    $('#sd').onclick=()=>{
+      let r=resp[method+' '+path];
+      if(!r)r=method==='POST'?[405,'Method Not Allowed','allow: GET, HEAD','']:[404,'Not Found','','' ];
+      $('#out').innerHTML=`<span class="k">${method}</span> ${path} HTTP/1.1\nHost: lpworx.com\n\nHTTP/1.1 <span class="g">${r[0]} ${r[1]}</span>\n${r[2]?r[2]+'\n':''}${r[3]?'\n'+r[3].replace(/</g,'&lt;'):''}`;
+      got.add(r[0]);chips();
+      if(got.has(200)&&got.has(301)&&got.has(404))ctx.done('You collected a success, a redirect and a miss. Browsers follow the 301 on their own, so you normally never see it.');
+    };
+  },
+  cache(box,ctx){
+    let L={sw:'v1',edge:'v1'},shown='v1',hit='';const origin='v2';
+    box.innerHTML=`<h2>Get v2 to your phone</h2><div class="prose"><p>You pushed <code>app.js</code> v2 to GitHub. Your phone still runs v1. <b>Goal: make the phone show v2.</b> The closest copy always answers first.</p></div><div class="sim"><div class="layers" id="ly"></div><div class="phone">Phone shows <b id="ph"></b></div><div class="acts"><button class="btn sm" id="a1">Reload app</button><button class="btn sm ghost" id="a2">Bump SW cache name</button><button class="btn sm ghost" id="a3">Purge Cloudflare</button></div><div class="log" id="lg">Try reloading first and see what happens.</div></div>`;
+    const tag=v=>`<span class="tag ${v||'none'}">${v||'empty'}</span>`;
+    const draw=()=>{$('#ly').innerHTML=`<div class="lay ${hit==='sw'?'hit':''}"><span>1 Service worker cache</span>${tag(L.sw)}</div><div class="lay ${hit==='edge'?'hit':''}"><span>2 Cloudflare edge cache</span>${tag(L.edge)}</div><div class="lay ${hit==='origin'?'hit':''}"><span>3 GitHub Pages origin</span>${tag(origin)}</div>`;$('#ph').textContent=shown;$('#ph').style.color=shown==='v2'?'var(--ok)':'var(--bad)'};
+    const log=t=>$('#lg').textContent=t;
+    draw();
+    $('#a1').onclick=()=>{
+      if(L.sw){shown=L.sw;hit='sw';log('Service worker had a copy and answered right away. The request never left the phone.')}
+      else if(L.edge){shown=L.edge;hit='edge';L.sw=shown;log('Service worker was empty, asked Cloudflare. Edge had '+shown+' and served it. The worker saved it.')}
+      else{shown=origin;hit='origin';L.edge=L.sw=origin;log('Both caches were empty, so the request reached GitHub. Fresh copy, saved at every layer.')}
+      draw();if(shown==='v2')ctx.done('That is the full chain. Fix every cache between you and the origin, then reload.');
+    };
+    $('#a2').onclick=()=>{L.sw=null;hit='';draw();log('Cache name bumped. The old worker cache is deleted. Reload to refill it.')};
+    $('#a3').onclick=()=>{L.edge=null;hit='';draw();log('Cloudflare edge copy purged. The next request that reaches Cloudflare goes to GitHub.')};
+  }
+};
+
+/* ---------- finish ---------- */
+function finish(){
+  const L=R.lesson,stars=R.mistakes===0?3:R.mistakes<=3?2:1,bonus=stars===3?20:stars===2?10:0,gain=R.xp+bonus;
+  const before=Math.floor(S.xp/100);S.xp+=gain;S.done[L.id]=Math.max(S.done[L.id]||0,stars);touchStreak();save();
+  const lvlUp=Math.floor(S.xp/100)>before&&Math.floor(S.xp/100)<=5;
+  const next=ALL[R.idx+1];
+  app.innerHTML=`<div class="fin"><h1>${lvlUp?'Level up':'Lesson clear'}</h1><div class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3-stars)}</span></div><div class="sum"><div><b>+${gain}</b><span>XP</span></div><div><b>${R.mistakes}</b><span>slips</span></div><div><b>${shownStreak()}</b><span>day streak</span></div></div>${lvlUp?`<p>You are now a <b style="color:var(--signal)">${TITLES[Math.min(Math.floor(S.xp/100),5)]}</b>.</p>`:''}<div style="display:grid;gap:10px">${next?`<button class="btn" id="nl">Next: ${next.title}</button>`:''}<button class="btn ${next?'ghost':''}" id="bk" style="${next?'width:100%':''}">Back to the trail</button></div></div>`;
+  $('#bk').onclick=home;if(next)$('#nl').onclick=()=>startLesson(R.idx+1);
+  burst();
+}
+function burst(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=$('#fx'),x=c.getContext('2d');c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;x.scale(devicePixelRatio,devicePixelRatio);
+  const cols=['#ff8a3d','#4fd1a1','#eaf3fc','#a3bcd6'];
+  const ps=Array.from({length:70},()=>({x:innerWidth/2,y:innerHeight*.38,vx:(Math.random()-.5)*11,vy:-Math.random()*11-3,s:4+Math.random()*5,c:cols[Math.random()*4|0],r:Math.random()*6}));
+  let f=0;(function tick(){x.clearRect(0,0,innerWidth,innerHeight);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++f<110)requestAnimationFrame(tick);else x.clearRect(0,0,innerWidth,innerHeight)})();
+}
+
+const APP_VERSION="1.0";
+home();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{})}
+</script>
+</body>
+</html>
