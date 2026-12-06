@@ -279,7 +279,7 @@ input[type=range]{width:100%;accent-color:var(--signal);height:32px}
 
 <style>
 /* course switcher and new simulations */
-.courses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .cc{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:10px;text-align:left;min-width:0;transition:border-color .15s,background .15s}
 .cc:hover{border-color:var(--signal-d)}.cc.on{border-color:var(--signal);background:var(--panel2)}
 .ci{width:22px;height:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cc.on .ci{stroke:var(--ok)}
@@ -310,6 +310,22 @@ input[type=range]{width:100%;accent-color:var(--signal);height:32px}
 .ledrow{display:flex;align-items:center;gap:16px}.ledrow .read{flex:1}.led0{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid #6d5a2e;transition:background .15s,box-shadow .15s}
 </style>
 
+<style>
+/* practice shell and chmod grid */
+.shell .out{min-height:170px;max-height:320px}
+.shell .out .pr{display:block;color:var(--dim)}.shell .out .pr b{color:var(--ink);font-weight:500}
+.shell .out .res{display:block;margin-bottom:8px}.shell .out .er{display:block;color:var(--bad);margin-bottom:8px;white-space:pre-wrap}.shell .out .dim{display:block;margin-bottom:8px;white-space:pre-wrap}
+.out .dir{color:#8fb8c9}.out .rr{color:var(--bad)}.out .hit,.out .gg{color:var(--ok)}
+.sline{display:flex;align-items:center;gap:6px;padding:6px 12px 8px;border-top:1px solid var(--line);font:500 .76rem var(--mono);background:#080b0c}
+.ps1{color:var(--ok);white-space:nowrap;max-width:55%;overflow:hidden;text-overflow:ellipsis}
+.sline input{flex:1;min-width:0;background:none;border:0;color:var(--ink);font:500 16px var(--mono);padding:6px 0;outline:none;caret-color:var(--ok)}
+.shell+.acts{margin-top:-2px}
+.perm{display:grid;grid-template-columns:auto repeat(3,1fr);gap:8px;align-items:center}
+.perm .ph{font:500 .75rem var(--mono);color:var(--dim);text-align:center}.perm .ph small{display:block;color:var(--signal)}
+.perm .pw{font-family:var(--display);font-weight:500;display:flex;gap:8px;align-items:baseline}.perm .pw b{font:500 .9rem var(--mono);color:var(--ok)}
+.pbit{height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);transition:background .15s}.pbit.on{background:var(--signal);border-color:var(--signal)}
+</style>
+
 <div class="hills" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <div id="toasts" aria-live="polite"></div>
@@ -317,6 +333,8 @@ input[type=range]{width:100%;accent-color:var(--signal);height:32px}
 <script src="lessons.js"></script>
 <script src="course-ai.js"></script>
 <script src="course-maker.js"></script>
+<script src="course-dev.js"></script>
 <script src="app.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>
