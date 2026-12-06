@@ -1,6 +1,6 @@
 'use strict';
 /* everaccrue engine. Course content lives in lessons.js. */
-const APP_VERSION='3.2';
+const APP_VERSION='3.3';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -218,7 +218,7 @@ function burst(){
 function opts(w,st,c,hint){shuffle(st.o.map((t,i)=>[t,i]),true).forEach(([t,i],n)=>{const o=h(`<button class="opt"><span class="key">${n+1}</span><span>${t}</span></button>`);
  o.onclick=()=>{if(i===st.a){o.classList.add('ok');$$('.opt',w).forEach(x=>x.disabled=true);c.done(st.why)}else{o.classList.add('bad');o.disabled=true;c.wrong(st.hint||hint)}};w.append(o)})}
 const RENDER={
- read(b,st,c){b.innerHTML=`<h2>${st.title}</h2><div class="prose">${st.body}</div>`;c.ready()},
+ read(b,st,c){b.innerHTML=`<h2>${st.title}</h2><div class="prose">${st.body}</div>${st.ex?`<pre class="code ex">${mark(st.ex)}</pre>`:''}`;c.ready()},
  explore(b,st,c){
   const keys=[...new Set(st.code.filter(x=>x[1]).map(x=>x[1]))],seen=new Set();
   b.innerHTML=`<h2>${st.title}</h2><div class="prose"><p>${st.intro}</p></div><pre class="code tapcode">${st.code.map(([t,k])=>k?`<button class="tap" data-k="${k}">${esc(t)}</button>`:esc(t)).join('')}</pre><div class="tip" id="tip"><span class="cnt">0 of ${keys.length}</span><p>Tap a highlighted part to learn what it does.</p></div>`;
