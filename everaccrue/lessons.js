@@ -1,7 +1,7 @@
 /* everaccrue course content.
    Example addresses use the documentation ranges 192.0.2.x, 198.51.100.x and 203.0.113.x.
    Step types: read, explore, choice, multi, input, order, match, rapid, blank, spot, term, sim. */
-const COURSE={title:'Networking',units:[
+(window.COURSES=window.COURSES||[]).push({id:'net',title:'Networking',badge:'c_net',units:[
 
 {id:'addr',tag:'Unit 1',title:'Addresses',sub:'Every device gets a number',lessons:[
  {id:'ip',title:'Every Device Has a Number',blurb:'IP addresses and packets',goal:'Read an IP address and route a packet hop by hop.',steps:[
@@ -166,7 +166,7 @@ server: cloudflare`}],need:[0],q:'Who actually answered this request?',o:['Cloud
   {t:'choice',q:'The page loads but the eBay data is empty, and the console mentions CORS.',o:['Add Access-Control-Allow-Origin to the Worker’s response','Lower the TTL','Buy a new domain','Change the status to 200 in the page'],a:0,why:'The call worked, but the browser hid the reply. The Worker response needs the header naming your origin.'},
   {t:'choice',q:'You pushed a fix and bumped the service worker cache, but your phone still shows the old app.js.',o:['Cloudflare’s edge copy is probably still old. Purge it, then reload','DNS is broken','The certificate is wrong','HTTP needs a new method'],a:0,why:'Fixing the closest cache is not enough if the next layer still holds the old file. Work through every layer in the path.'}
  ]},
- {id:'boss',boss:true,title:'Outage Night',blurb:'Three hearts, five incidents',goal:'Diagnose five real outages before you lose all three hearts.',steps:[
+ {id:'boss',boss:true,badge:'boss',win:'You survived the night',lose:'The night won',title:'Outage Night',blurb:'Three hearts, five incidents',goal:'Diagnose five real outages before you lose all three hearts.',steps:[
   {t:'read',title:'Saturday, 11 PM',body:`<p>Things are breaking one after another. You have <b>three hearts</b>, and every wrong call costs one.</p><p>Run the commands and read the evidence before you answer. Five incidents stand between you and sleep.</p>`},
   {t:'term',title:'Incident 1 of 5',intro:'A friend says tichu.lpworx.com will not load. Investigate.',cmds:[{c:'dig tichu.lpworx.com',out:`;; ->>HEADER<<- opcode: QUERY, status: [[NXDOMAIN]]
 ;; QUESTION SECTION:
@@ -205,4 +205,4 @@ Request timeout for icmp_seq 2`}],need:[0,1],q:'What is the most likely fix?',o:
  ]}
 ]}
 
-]};
+]});
