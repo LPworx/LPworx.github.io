@@ -1,6 +1,6 @@
 'use strict';
 /* everaccrue engine. Course content lives in lessons.js. */
-const APP_VERSION='3.1';
+const APP_VERSION='3.2';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -47,6 +47,7 @@ const BADGES=[
  {id:'c_net',name:'Network Ranger',desc:'Finish the Networking course.'},
  {id:'c_ai',name:'Prompt Smith',desc:'Finish the AI and Agents course.'},
  {id:'c_hw',name:'Maker',desc:'Finish the Maker Boards course.'},
+ {id:'logicu',name:'Gate Keeper',desc:'Finish the Switches and Logic unit.'},
  {id:'gitu',name:'Time Traveler',desc:'Finish the Git unit.'},
  {id:'devboss',name:'Pager Duty',desc:'Survive Server Room Panic.'},
  {id:'c_dev',name:'Sysadmin',desc:'Finish the Linux, Docker, Git course.'},

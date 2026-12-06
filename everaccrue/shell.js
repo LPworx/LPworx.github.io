@@ -129,7 +129,7 @@ function shellStep(b,st,c){
  const base=(a,b)=>{const A=new Set(),q=[a];while(q.length){const x=q.shift();if(!x||A.has(x))continue;A.add(x);q.push(...repo.cm[x].par)}const q2=[b],s2=new Set();while(q2.length){const x=q2.shift();if(!x||s2.has(x))continue;if(A.has(x))return x;s2.add(x);q2.push(...repo.cm[x].par)}return null};
  const applySnap=(from,to)=>{Object.keys(from).forEach(p=>{if(to[p]==null)del(repo.root+'/'+p)});Object.keys(to).forEach(p=>writeFile(repo.root+'/'+p,to[p]))};
  const newId=()=>{let id;do{id=Math.random().toString(16).slice(2,9).padEnd(7,'0')}while(repo.cm[id]);return id};
- const mkCommit=(msg,par,snap)=>{const id=newId();repo.cm[id]={id,msg,par,snap:{...snap}};repo.br[repo.head]=id;return id};
+ const mkCommit=(msg,par,snap)=>{const id=newId();repo.seq=(repo.seq||0)+1;repo.cm[id]={id,msg,par,snap:{...snap},seq:repo.seq};repo.br[repo.head]=id;return id};
  const deco=id=>{const L=Object.keys(repo.br).filter(k=>repo.br[k]===id).sort((x,y)=>(y===repo.head)-(x===repo.head)).map(k=>k===repo.head?'HEAD -> '+k:k);return L.length?` (${L.join(', ')})`:''};
  const dirty=()=>{const s=status();return s.S1.length||s.S2.length};
  const switchTo=(name,created)=>{const from=headSnap(),to=snapOf(repo.br[name]);applySnap(from,to);repo.head=name;repo.idx={...to};return{out:created?`Switched to a new branch '${name}'`:`Switched to branch '${name}'`}};
@@ -213,13 +213,21 @@ function shellStep(b,st,c){
   staged:p=>!!repo&&repo.idx[p]!=null&&repo.idx[p]!==headSnap()[p],headFile:p=>repo?headSnap()[p]:undefined};
 
  /* ---- UI ---- */
- b.innerHTML=`${st.title?`<h2>${st.title}</h2>`:''}<div class="prose"><p>${st.intro}</p></div><div class="task" id="tk"></div>
+ b.innerHTML=`${st.title?`<h2>${st.title}</h2>`:''}<div class="prose"><p>${st.intro}</p></div><div class="task" id="tk"></div>${st.git?'<div class="ggraph" id="gg" aria-live="polite"></div>':''}
  <div class="term shell"><div class="tb"><i></i><i></i><i></i><span>${ps?'PowerShell':'bash'} · ${ps?'Windows':USER+'@'+HOST}</span></div><div class="out" id="out"></div>
  <form class="sline" id="sf" autocomplete="off"><span class="ps1" id="p1"></span><input id="si" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Type a command"></form></div>
  <div class="acts"><button class="btn sm ghost" id="hn" type="button">Hint</button><button class="btn sm ghost" id="tb" type="button">Tab</button><button class="btn sm ghost" id="up" type="button">Last command</button></div>`;
  const out=$('#out',b),inp=$('#si',b),p1=$('#p1',b);
  const prompt=()=>ps?`PS ${disp(cwd)}> `:`${USER}@${HOST}:${disp(cwd)}$ `;
- const showTask=()=>{const t=tasks[ti];$('#tk',b).innerHTML=t?`<small>Task ${ti+1} of ${tasks.length}</small><p>${t.q}</p>`:`<small>All ${tasks.length} tasks done</small><p>Nice work in the shell.</p>`;p1.textContent=prompt()};
+ const drawGraph=()=>{const g=$('#gg',b);if(!g)return;if(!repo||!Object.keys(repo.cm).length){g.innerHTML=`<span class="dim">${repo?'No commits yet.':'Not a Git repository yet.'} The commit graph appears here.</span>`;return}
+  const ids=Object.values(repo.cm).sort((x,y)=>y.seq-x.seq).map(x=>x.id),lane={},order=['main',...Object.keys(repo.br).filter(k=>k!=='main').sort()];
+  order.forEach((br,li)=>{let id=repo.br[br];while(id&&lane[id]==null){lane[id]=li;id=repo.cm[id].par[0]}});ids.forEach(id=>{if(lane[id]==null)lane[id]=order.length});
+  const used=[...new Set(ids.map(i=>lane[i]))].sort((x,y)=>x-y),RH=24,X=l=>14+used.indexOf(l)*20,Y=i=>14+i*RH,row={};ids.forEach((id,i)=>row[id]=i);let s='';
+  ids.forEach(id=>repo.cm[id].par.forEach(p=>{if(row[p]==null)return;const x1=X(lane[id]),y1=Y(row[id]),x2=X(lane[p]),y2=Y(row[p]);s+=x1===x2?`<path class="ge" d="M${x1} ${y1}V${y2}"/>`:`<path class="ge" d="M${x1} ${y1}C${x1} ${y1+RH*.7} ${x2} ${y2-RH*.7} ${x2} ${y2}"/>`}));
+  const lx=14+used.length*20+4;ids.forEach(id=>{const cm=repo.cm[id],x=X(lane[id]),y=Y(row[id]),tips=Object.keys(repo.br).filter(k=>repo.br[k]===id),hd=repo.br[repo.head]===id;
+   s+=`<circle class="gn ${hd?'hd':''}" cx="${x}" cy="${y}" r="${hd?6:4.5}"/><text class="gt3" x="${lx}" y="${y+4}"><tspan class="gid">${id}</tspan>${tips.map(t=>` <tspan class="gbr${t===repo.head?' cur':''}">${t===repo.head?'HEAD → ':''}${esc(t)}</tspan>`).join('')} ${esc(cm.msg)}</text>`});
+  g.innerHTML=`<svg class="gsvg" viewBox="0 0 340 ${Y(ids.length-1)+12}" role="img" aria-label="Commit graph">${s}</svg>`};
+ const showTask=()=>{drawGraph();const t=tasks[ti];$('#tk',b).innerHTML=t?`<small>Task ${ti+1} of ${tasks.length}</small><p>${t.q}</p>`:`<small>All ${tasks.length} tasks done</small><p>Nice work in the shell.</p>`;p1.textContent=prompt()};
  const print=(cls,html)=>{const s=document.createElement('span');s.className=cls;s.innerHTML=html;out.append(s);out.scrollTop=out.scrollHeight};
  if(repo===null&&st.repo){const save=cwd;GIT(['init']);GIT(['add','.']);GIT(['commit','-m','Initial commit']);cwd=save}
  print('dim',esc(st.motd||(ps?'Windows PowerShell practice shell. Type commands and press Enter.':'Practice shell. Type commands and press Enter. Try help.')));

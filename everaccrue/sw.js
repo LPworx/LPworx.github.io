@@ -1,7 +1,7 @@
 /* everaccrue service worker. Bump CACHE_VERSION on every release. */
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 const CACHE = "everaccrue-v" + CACHE_VERSION;
-const CORE = ["./", "./index.html", "./app.js", "./lessons.js", "./course-ai.js", "./course-maker.js", "./course-dev.js", "./shell.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CORE = ["./", "./index.html", "./app.js", "./lessons.js", "./course-ai.js", "./course-maker.js", "./course-dev.js", "./shell.js", "./puzzles.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
