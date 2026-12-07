@@ -1,6 +1,6 @@
 'use strict';
 /* everaccrue engine. Course content lives in lessons.js. */
-const APP_VERSION='3.3';
+const APP_VERSION='3.4';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -126,7 +126,7 @@ function sheet(inner){const s=h(`<div class="sheet" role="dialog" aria-modal="tr
 function badgeSheet(){SFX.tap();sheet(`<h2>Badges</h2><p class="sub">${BADGES.filter(b=>S.badges[b.id]).length} of ${BADGES.length} earned</p><div class="bgrid">${BADGES.map(b=>`<div class="bdg ${S.badges[b.id]?'got':''}">${LEAF}<b>${b.name}</b><span>${b.desc}</span></div>`).join('')}</div><button class="btn" data-close>Close</button>`)}
 
 /* ---------- lesson flow ---------- */
-function newRun(L,list,extra){return Object.assign({mode:'lesson',L,list,s:0,miss:0,xp:0,combo:S.combo||0,best:0,hearts:L.boss?3:0,newBadges:[]},extra)}
+function newRun(L,list,extra){return Object.assign({mode:'lesson',L,list,s:0,miss:0,xp:0,combo:S.combo||0,best:0,hearts:L.boss?3:0,newBadges:[],seen:{}},extra)}
 function startLesson(i){const L=ALL[i];R=newRun(L,L.steps.map((st,k)=>({st,key:L.id+':'+k})),{idx:i});intro()}
 function startReview(){
  let keys=shuffle(S.bank.filter(findStep)).slice(0,6);
@@ -153,29 +153,33 @@ function meta(hit){const m=$('#meta');if(!m)return;
 function floatXp(t){const f=$('.foot');if(!f)return;const s=h(`<span class="float">${t}</span>`);f.append(s);setTimeout(()=>s.remove(),1100)}
 function step(){
  burstId++;
- const {st,key}=R.list[R.s],total=R.list.length,last=R.s===total-1;
- app.innerHTML=`<div class="lesson ${R.L.boss?'boss':''}"><div class="lbar"><button class="x" id="qx" aria-label="Leave">✕</button><div class="track"><i style="width:${R.s/total*100}%"></i></div><div class="meta" id="meta"></div></div>
+ const {st,key}=R.list[R.s],total=R.list.length,last=R.s===total-1,rev=!!R.seen[R.s];
+ app.innerHTML=`<div class="lesson ${R.L.boss?'boss':''}"><div class="lbar"><button class="x" id="qx" aria-label="Leave">✕</button><button class="x nav" id="pv" aria-label="Previous step" ${R.s?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="track"><i style="width:${R.s/total*100}%"></i></div><button class="x nav" id="nv" aria-label="Next step" ${rev?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><div class="meta" id="meta"></div></div>
  <div class="stage" id="stage"></div>
  <div class="foot"><div class="fb" id="fb" role="status" aria-live="polite"></div><button class="btn" id="go" disabled>Continue</button></div></div>`;
  $('#qx').onclick=confirmQuit;meta();
+ $('#pv').onclick=()=>{if(R.s>0){SFX.tap();R.s--;step()}};
+ $('#nv').onclick=()=>{if(!R.seen[R.s])return;SFX.tap();R.s++;if(R.s>=total)finish();else step()};
  const stage=$('#stage'),go=$('#go');let solved=false,miss=false;
- const cont=()=>{go.disabled=false;go.textContent=last?'Finish':'Continue';go.onclick=()=>{SFX.tap();R.s++;if(R.s>=total)finish();else step()};go.focus({preventScroll:true})};
+ const mark=()=>{if(!R.seen[R.s]){R.seen[R.s]=1;const n=$('#nv');if(n)n.disabled=false}};
+ const cont=()=>{mark();go.disabled=false;go.textContent=last?'Finish':'Continue';go.onclick=()=>{SFX.tap();R.s++;if(R.s>=total)finish();else step()};go.focus({preventScroll:true})};
  const c={
   ready(){solved=true;cont()},
   check(fn){go.textContent='Check';go.disabled=true;go.onclick=()=>{if(!solved)fn()}},
   can(v){if(!solved)go.disabled=!v},
-  done(msg){if(solved)return;solved=true;let gain;
+  done(msg){if(solved)return;solved=true;if(rev){fb('ok',msg);SFX.ok();cont();return}let gain;
    if(!miss){R.combo++;R.best=Math.max(R.best,R.combo);gain=10+(R.combo>=3?5:0);if(R.mode==='review')S.bank=S.bank.filter(k=>k!==key)}else gain=5;
    S.combo=R.combo;save();R.xp+=gain;if(R.combo>=5)award('combo5');if(R.combo>=10)award('combo10');
    fb('ok',msg);floatXp('+'+gain+(gain>10?' combo':''));SFX.ok();meta();cont()},
-  wrong(msg){miss=true;R.miss++;R.combo=0;S.combo=0;if(BANKABLE.has(st.t)&&!S.bank.includes(key)){S.bank.push(key);save()}
+  wrong(msg){if(rev){SFX.bad();if(msg)fb('bad',msg);return}miss=true;R.miss++;R.combo=0;S.combo=0;if(BANKABLE.has(st.t)&&!S.bank.includes(key)){S.bank.push(key);save()}
    SFX.bad();buzz();if(msg)fb('bad',msg);
    if(R.L.boss){R.hearts--;meta(true);if(R.hearts<=0){solved=true;go.disabled=true;$$('#stage button').forEach(b=>b.disabled=true);setTimeout(failed,1300)}}else meta()},
   tip(msg){fb('tip',msg)},
-  bonus(n,label){R.xp+=n;floatXp('+'+n+' '+label);meta()},
-  flag(id){award(id)},
+  bonus(n,label){if(rev)return;R.xp+=n;floatXp('+'+n+' '+label);meta()},
+  flag(id){if(!rev)award(id)},
   clear(){fb('','')}};
  RENDER[st.t](stage,st,c);
+ if(rev&&st.t!=='read')fb('tip','Practice round. You already did this step, so answers here do not change your score. Use the arrow to skip ahead.');
  window.scrollTo(0,0);
 }
 function confirmQuit(){if(!R||R.s===0){home(true);return}const s=sheet(`<h2>Leave this ${R.mode==='review'?'review':'lesson'}?</h2><p class="sub">You will lose the XP from this run.</p><div class="row2"><button class="btn ghost" data-close>Keep going</button><button class="btn" id="lv">Leave</button></div>`);$('#lv',s).onclick=()=>{s.remove();home(true)}}
