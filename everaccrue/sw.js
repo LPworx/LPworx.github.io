@@ -1,5 +1,5 @@
 /* everaccrue service worker. Bump CACHE_VERSION on every release. */
-const CACHE_VERSION = 8;
+const CACHE_VERSION = 9;
 const CACHE = "everaccrue-v" + CACHE_VERSION;
 const CORE = ["./", "./index.html", "./app.js", "./lessons.js", "./course-ai.js", "./course-maker.js", "./course-dev.js", "./shell.js", "./puzzles.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 

@@ -1,6 +1,6 @@
 'use strict';
 /* everaccrue engine. Course content lives in lessons.js. */
-const APP_VERSION='3.4';
+const APP_VERSION='3.4.1';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -94,7 +94,7 @@ function home(focus){
  const lv=level(),max=lv===TITLES.length-1,into=max?100:Math.round((S.xp-LVX[lv])/(LVX[lv+1]-LVX[lv])*100),dx=dayXp(),gp=Math.min(dx/GOAL,1),st=streak();
  const cur=ALL.findIndex((l,i)=>!S.done[l.id]&&isOpen(i)),doneN=ALL.filter(l=>S.done[l.id]).length,bankN=S.bank.length,earned=BADGES.filter(b=>S.badges[b.id]).length,nx=cur>=0?ALL[cur]:null;
  let html=`<div class="wrap">
- <header class="hdr"><div class="brand"><img src="${LOGO}" alt="" width="44" height="44"><div><div class="wm">everaccrue</div><div class="tg">a little wiser every day</div></div></div>
+ <header class="hdr"><div class="brand"><img src="${LOGO}" alt="" width="44" height="44"><div><div class="wm">everaccrue</div><div class="tgl">a little wiser every day</div></div></div>
  <button class="ib" id="snd" aria-label="Sound effects" aria-pressed="${S.sound}">${S.sound?ICON.on:ICON.off}</button></header>
  <section class="dash">
   <div class="tile"><small>Streak</small><b>${st}</b><span>${st===1?'day':'days'}</span></div>
