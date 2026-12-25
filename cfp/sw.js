@@ -1,6 +1,6 @@
-const CACHE = "cfp-v3.9";
-const FILES = ["./", "index.html", "app.js?v=3.9", "feed.js?v=3.9", "manifest.json", "store.js?v=3.9", "history.js?v=3.9", "stats.js?v=3.9", "box.js?v=3.9", "bracket.js?v=3.9", "logo.png", "app-192.png", "app-512.png", "bleed-192.png", "bleed-512.png", "apple-180.png"];
-self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+const CACHE = "cfp-v4.0";
+const FILES = ["./", "index.html", "app.js?v=4.0", "feed.js?v=4.0", "manifest.json", "store.js?v=4.0", "history.js?v=4.0", "stats.js?v=4.0", "box.js?v=4.0", "bracket.js?v=4.0", "logo.png", "app-192.png", "app-512.png", "bleed-192.png", "bleed-512.png", "apple-180.png"];
+self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("cfp-") && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   if (new URL(e.request.url).origin !== location.origin) return;

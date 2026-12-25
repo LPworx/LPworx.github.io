@@ -85,7 +85,7 @@ function remember() {
 let view = STORE.get("view", "scores"), timer, run = 0, restore = false;
 if (!VIEWS[view]) view = "scores";
 async function load() {
-  clearTimeout(timer); const id = ++run;
+  clearTimeout(timer); const id = ++run; let failed = false;
   try {
     ranks = await FEED.ranks();
     const h = await VIEWS[view](); if (id !== run) return;
@@ -97,10 +97,11 @@ async function load() {
     msg.textContent = "Updated " + fmt(new Date(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
   } catch (e) {
     if (id !== run) return;
+    failed = true;
     msg.textContent = "Could not reach the score feed. Retrying.";
     if (view === "playoff" && !out.innerHTML) { out.innerHTML = BRACKET.html([]); BRACKET.mount(); }
   }
-  if (view !== "history" && view !== "stats") timer = setTimeout(load, 30000);
+  if (failed || view !== "history" && view !== "stats") timer = setTimeout(load, 30000);
 }
 function show(v) {
   view = v; STORE.set("view", v); restore = true; out.innerHTML = ""; msg.textContent = "Loading...";

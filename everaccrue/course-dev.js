@@ -145,6 +145,46 @@ ssh luke@latitude            log in, no password asked`},
 PermitRootLogin no           no direct root logins`},
   {t:'config',title:'Harden SSH',intro:'Set up the Latitude so you can always get in, and nobody else can.',opts:[{id:'key',label:'Your public key in authorized_keys',type:'toggle',value:false},{id:'pw',label:'PasswordAuthentication yes',type:'toggle',value:true},{id:'root',label:'PermitRootLogin yes',type:'toggle',value:true},{id:'fwd',label:'Port 22 forwarded on the router',type:'toggle',value:true},{id:'ts',label:'Tailscale running',type:'toggle',value:false}],tests:[{label:'You can log in from your phone anywhere',ok:v=>(v.key||v.pw)&&(v.ts||v.fwd),fail:'You need a way to authenticate and a network path in.'},{label:'Password guessing is impossible',ok:v=>!v.pw,fail:'Passwords allow brute force attempts.'},{label:'You cannot lock yourself out',ok:v=>v.key||v.pw,fail:'With passwords off, a key must be installed first.'},{label:'Nobody can log in directly as root',ok:v=>!v.root,fail:'Log in as yourself, then use sudo.'},{label:'No SSH port is open to the internet',ok:v=>!v.fwd,fail:'Port 22 is forwarded to the whole world.'}],why:'Keys only, no root logins, and Tailscale instead of an open port.'},
   {t:'choice',q:'Which file must never leave your laptop?',o:['id_ed25519, the private key','id_ed25519.pub, the public key','authorized_keys','known_hosts'],a:0,why:'The .pub file is safe to share. The file without .pub is your identity.'}
+ ]},
+ {id:'lx-cron',title:'Scripts and Cron',blurb:'Automate it, then schedule it',goal:'Turn commands into a script and run it on a schedule that works.',steps:[
+  {t:'read',title:'Commands in a file',body:`<p>A <b>shell script</b> is a text file of commands. The first line, the <b>shebang</b>, says which program runs it. Make it executable once with <code>chmod +x</code>, then run it by its path.</p>`,ex:`#!/usr/bin/env bash
+set -euo pipefail
+echo "Backup started"
+
+chmod +x backup.sh
+./backup.sh`},
+  {t:'explore',title:'Read a careful script',intro:'Tap each part of this small cleanup script.',code:[['#!/usr/bin/env bash','sb'],['\n'],['set -euo pipefail','set'],['\n'],['dir="$1"','arg'],['\nfind '],['"$dir"','q'],[' \\\n  -name "*.log" -mtime +14 '],['-delete','del']],tips:{sb:['Shebang','Run this file with bash.'],set:['Strict mode','Stop when a command fails, when a variable is unset, or when any part of a pipe fails.'],arg:['Argument','$1 is the first word you type after the script name.'],q:['Quotes','They keep a folder name with spaces in one piece.'],del:['The risky part','Removes each match for good. Run it once with -print to see the list first.']}},
+  {t:'choice',q:'A script runs cd /data/old and then rm -rf ./*. The folder does not exist, and there is no strict mode. What happens?',o:['cd fails, and rm deletes everything in the folder you were already in','The script stops at cd','rm refuses to run','Only /data is deleted'],a:0,why:'Without set -e, bash carries on after an error. Strict mode stops at the failed cd.'},
+  {t:'read',title:'Cron’s five fields',body:`<p><code>crontab -e</code> edits your schedule. Each line has five time fields, then the command. A star means every.</p>`,ex:`┌ minute  0 to 59
+│  ┌ hour  0 to 23
+│  │ ┌ day of month
+│  │ │ ┌ month
+│  │ │ │ ┌ day of week, 0 is Sunday
+30 2 * * *  /home/luke/backup.sh     every day at 2:30 AM
+*/15 * * * *  ...                    every 15 minutes`},
+  {t:'match',q:'Match each schedule to when it runs.',pairs:[['0 * * * *','Every hour, on the hour'],['*/5 * * * *','Every 5 minutes'],['0 3 * * 0','Sundays at 3 AM'],['0 9 1 * *','The 1st of each month at 9 AM']],why:'Read left to right: minute, hour, day, month, weekday.'},
+  {t:'input',q:'Write the five fields for every day at 6:15 AM.',accept:['15 6 * * *','15 06 * * *'],ph:'Five fields',hint:'Minute first, then hour, then three stars.',why:'15 6 * * * means minute 15 of hour 6, every day.'},
+  {t:'read',title:'It works when I run it',body:`<p>Cron starts with a very short PATH and does not read your <code>.bashrc</code>. Its output goes nowhere you will look. Use full paths, and send output to a log.</p>`,ex:`30 2 * * * /home/luke/backup.sh >> /home/luke/backup.log 2>&1
+
+2>&1 sends errors to the same place as normal output`},
+  {t:'term',intro:'The nightly job never works, but the script runs fine by hand. Example output.',cmds:[{c:'crontab -l',out:'30 2 * * * /home/luke/backup.sh >> /home/luke/backup.log 2>&1'},{c:'tail -n 2 backup.log',out:`Backup started
+/home/luke/backup.sh: line 4: [[rclone: command not found]]`},{c:'which rclone',out:'/home/luke/.local/bin/rclone'}],need:[0,1,2],q:'What is the fix?',o:['Use the full path /home/luke/.local/bin/rclone in the script','Run cron as root','Schedule it an hour later','Reinstall Linux'],a:0,why:'Your shell has ~/.local/bin in its PATH, and cron does not. Setting PATH at the top of the crontab also works.'},
+  {t:'choice',q:'The Latitude was asleep at 2:30 AM. What happens to that cron job?',o:['It is skipped until the next night','It runs as soon as the laptop wakes','It runs twice the next night','Cron wakes the laptop'],a:0,why:'Plain cron does not catch up. A systemd timer with Persistent=true does, and so does anacron.'}
+ ]},
+ {id:'lx-backup',title:'Backups That Restore',blurb:'3-2-1, rsync and testing',goal:'Set up a backup you have proven you can restore.',steps:[
+  {t:'read',title:'3-2-1',body:`<p>The classic rule: keep <b>3</b> copies of anything you care about, on <b>2</b> different devices, with <b>1</b> somewhere else. A drive failure, a stolen laptop and a house fire each take out a different copy.</p>`},
+  {t:'choice',q:'Your photos are on the Latitude and on a USB drive plugged into it. What does that not protect against?',o:['A power surge or theft that takes both','The laptop’s drive failing','The USB drive failing','Deleting one photo by accident last week'],a:0,why:'They share a room and an outlet. An off site copy is the missing piece.'},
+  {t:'read',title:'Sync is not backup',body:`<p>A synced folder copies your mistakes too. Delete a file or let malware scramble it, and the change spreads to every copy in seconds. A real backup keeps <b>older versions</b>.</p>`},
+  {t:'read',title:'rsync',body:`<p><code>rsync</code> copies only what changed. The slash at the end of the source matters: with it you copy the folder’s contents, and without it you copy the folder itself. Try <code>--dry-run</code> first.</p>`,ex:`rsync -av --dry-run photos/ /mnt/usb/photos/
+
+-a        keep dates, permissions and links
+-v        list each file
+--delete  also remove files that are gone from the source`},
+  {t:'spot',q:'This plan runs every night. Tap the line that can wipe out the backup.',lines:['mount /mnt/usb','rsync -a photos/ /mnt/usb/photos/','rsync -a --delete projects/ /mnt/usb/projects/','echo "done" >> backup.log'],bad:2,hint:'What happens if projects is empty one night?',why:'If projects is ever empty or damaged, --delete copies that emptiness. Keep dated snapshots with a tool like restic or borg.'},
+  {t:'read',title:'Databases are special',body:`<p>A running database changes its files constantly, so a plain copy can catch it mid write. Ask the database for a clean export, then back up that file.</p>`,ex:`docker exec grind-db pg_dump -U grind grind > grind.sql
+sqlite3 app.db ".backup app-copy.db"`},
+  {t:'choice',q:'What proves that a backup works?',o:['Restoring a file from it and opening that file','A log that says done','A green icon','The size of the drive'],a:0,why:'Many people discover an empty backup on the worst day. Practice a restore a few times a year.'},
+  {t:'config',title:'Protect the Latitude',intro:'It holds family photos and a Postgres database. Set up backups, then run the disasters.',opts:[{id:'usb',label:'Nightly copy to a USB drive',type:'toggle',value:false},{id:'off',label:'Encrypted copy to cloud storage',type:'toggle',value:false},{id:'ver',label:'Old versions kept',type:'pick',choices:['None, mirror only','30 days'],value:'None, mirror only'},{id:'db',label:'Database',type:'pick',choices:['Copy the live files','pg_dump first'],value:'Copy the live files'},{id:'t',label:'Practice a restore twice a year',type:'toggle',value:false}],tests:[{label:'The laptop’s drive dies, and you restore the same day',ok:v=>v.usb,fail:'A local copy is the fast way back.'},{label:'Someone steals the laptop and the USB drive',ok:v=>v.off,fail:'Nothing is stored away from home.'},{label:'You notice a file you deleted two weeks ago',ok:v=>(v.usb||v.off)&&v.ver==='30 days',fail:'A mirror deleted it too.'},{label:'The database opens cleanly after a restore',ok:v=>v.db==='pg_dump first'&&(v.usb||v.off),fail:'Copying live files can catch a half finished write.'},{label:'You know the steps before you need them',ok:v=>v.t,fail:'An untested backup is a guess.'}],why:'Local for speed, off site for disasters, versions for mistakes, and practice for confidence.'}
  ]}
 ]},
 
@@ -298,6 +338,25 @@ git stash                    park changes for later`},
   {t:'read',title:'reflog',body:`<p>Git records every position HEAD has been at in the <b>reflog</b>. Commits you reset away still exist for weeks, and <code>git reflog</code> shows their IDs so you can get them back.</p>`},
   {t:'choice',q:'You ran git reset --hard and lost a commit. Is it gone?',o:['Usually not. git reflog lists recent positions so you can get it back','Yes, forever','Only GitHub has it','Only if you pushed it'],a:0,why:'Git keeps unreferenced commits for a while. Find it in reflog, then git switch -c rescue <id>.'},
   {t:'choice',q:'A coding agent made a mess of 12 files. You committed right before it started. Fastest clean slate?',o:['git restore . and git clean -fd for new files','Fix each file by hand','Delete the repo','git push --force'],a:0,why:'This is why you commit before handing work to an agent.'}
+ ]},
+ {id:'git-actions',title:'GitHub Actions',blurb:'Let a push run your tests',goal:'Read a workflow file and fix one that fails.',steps:[
+  {t:'read',title:'A computer that wakes up for you',body:`<p><b>GitHub Actions</b> runs your commands on a fresh machine when something happens: a push, a pull request, or a time of day. The instructions live in <code>.github/workflows/</code> as YAML.</p><p>LP’s Podcast uses one to check for new episodes every few hours.</p>`},
+  {t:'explore',title:'Read a workflow',intro:'This one tests every push. Tap each part.',code:[['on: [push]','on'],['\njobs:\n  test:\n    '],['runs-on: ubuntu-latest','run'],['\n    steps:\n      - '],['uses: actions/checkout@v4','uses'],['\n      - uses: actions/setup-node@v4\n      - '],['run: npm ci','ci'],['\n      - '],['run: npm test','test']],tips:{on:['Trigger','What starts it. Others include pull_request, schedule and workflow_dispatch, which adds a button.'],run:['Runner','A clean Linux machine, thrown away afterward.'],uses:['Action','A ready made step. This one copies your repo onto the machine, which starts out empty.'],ci:['npm ci','Installs the exact versions in the lock file.'],test:['The point','If this command fails, the push gets a red X.']}},
+  {t:'order',q:'Order what happens after git push.',items:['GitHub sees the push and finds the workflow','A fresh machine starts','checkout copies your code onto it','Dependencies install','Tests run, and the result shows on the commit'],why:'The machine starts empty every time, which is why it catches files you forgot to commit.'},
+  {t:'term',title:'It works on my laptop',intro:'Tests pass on your laptop and fail on GitHub. Example output.',cmds:[{c:'gh run view --log-failed',out:`test  run npm test
+test  [[Error: Cannot find module './Scoring.js']]
+test      at /home/runner/work/tichu/tests/game.test.js`},{c:'git ls-files engine',out:`engine/cards.js
+engine/[[scoring.js]]`}],need:[0,1],q:'Why does it only fail on GitHub?',o:['Linux treats Scoring.js and scoring.js as different files, and Windows does not','GitHub is missing Node','The tests are too slow','The repo is private'],a:0,why:'Windows and most Macs ignore upper and lower case in file names. The Linux runner does not.'},
+  {t:'read',title:'Secrets',body:`<p>Store keys under the repo’s settings, in <b>Secrets</b>, and read them as <code>secrets.NAME</code>. GitHub hides them in logs. Give each job only the permissions it needs.</p>`,ex:`permissions:
+  contents: read
+steps:
+  - run: python3 sync.py
+    env:
+      FEED_URL: \${{ secrets.FEED_URL }}`},
+  {t:'choice',q:'A stranger’s action asks for write access and your deploy key. What should you do first?',o:['Read what it does, and pin it to an exact commit if you use it','Give it access and watch','Paste the key into the workflow file','Make the repo public'],a:0,why:'An action runs with whatever you hand it. A tag like @v1 can be moved to new code later, and a commit ID cannot.'},
+  {t:'read',title:'Schedules',body:`<p>Workflows accept the same five cron fields you know from Linux. Times are in <b>UTC</b>, runs can start late when GitHub is busy, and in a public repo a schedule switches off after 60 days with no activity.</p>`},
+  {t:'input',q:'You want a run at 6 AM Mountain Standard Time, which is UTC minus 7. What UTC hour goes in the cron line?',accept:['13'],num:true,ph:'Hour',hint:'Add 7 hours.',why:'6 + 7 = 13, so 0 13 * * *. In summer it will run at 7 AM, because UTC never changes its clocks.'},
+  {t:'config',title:'Ship it safely',intro:'Set up a workflow that tests and deploys a small app.',opts:[{id:'on',label:'Deploy when',type:'pick',choices:['Any branch is pushed','main is pushed'],value:'Any branch is pushed'},{id:'need',label:'Deploy waits for tests to pass',type:'toggle',value:false},{id:'key',label:'Cloudflare token',type:'pick',choices:['Written in the workflow','Stored in Secrets'],value:'Written in the workflow'},{id:'pr',label:'Run tests on pull requests',type:'toggle',value:false}],tests:[{label:'Half finished branches never go live',ok:v=>v.on==='main is pushed',fail:'Every branch would deploy over your live site.'},{label:'A failing test stops the deploy',ok:v=>v.need,fail:'Without needs: test, both jobs run side by side.'},{label:'Nobody can read the token in the repo',ok:v=>v.key==='Stored in Secrets',fail:'Workflow files are visible to everyone who can see the repo.'},{label:'You see problems before you merge',ok:v=>v.pr,fail:'Tests only run after the code is already on main.'}],why:'Test on every pull request, deploy only from main, and only when the tests pass.'}
  ]}
 ]},
 
@@ -309,7 +368,7 @@ git stash                    park changes for later`},
 Images          38        4         64.1GB    [[61.2GB (95%)]]
 Containers      4         4         112MB     0B (0%)
 Local Volumes   6         3         2.3GB     410MB (17%)
-Build Cache     212       0         9.8GB     [[9.8GB]]`}],need:[0,1],q:'Best fix?',o:['Remove unused images and build cache with docker system prune','Delete /usr to make room','Add more RAM','chmod 777 the disk'],a:0,why:'Old images and build cache ate 70 GB. Pruning frees it without touching running containers or your volumes.'},
+Build Cache     212       0         9.8GB     [[9.8GB]]`}],need:[0,1],q:'Best fix?',o:['Remove unused images and build cache with docker system prune -a','Delete /usr to make room','Add more RAM','chmod 777 the disk'],a:0,why:'Old images and build cache ate 70 GB. Plain prune only clears untagged images, and -a clears every image no container uses. Running containers and volumes stay.'},
   {t:'term',title:'Incident 2 of 5',intro:'The Grind API keeps restarting.',cmds:[{c:'docker logs grind-api --tail 3',out:`Starting grind-api 1.4
 Connecting to database...
 [[Error: connect ECONNREFUSED 127.0.0.1:5432]]`}],need:[0],q:'What is wrong?',o:['It looks for Postgres on localhost. Inside Compose it should use the service name db','Postgres needs a reboot','Port 5432 is banned','The image is corrupt'],a:0,why:'127.0.0.1 inside a container is the container itself. Set DATABASE_URL to use db.'},

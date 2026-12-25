@@ -5,7 +5,7 @@ const BRACKET = (() => {
   const RES = [/first round/i, /quarterfinal/i, /semifinal/i, /national championship/i];
   const COUNT = [4, 4, 2, 1];
   let scale = STORE.get("zoom", null), pos = STORE.get("pos", [0, 0]);
-  // Projection from the Dec 1 committee rankings: [seed, name, ESPN logo id]. Hidden once the feed names playoff teams.
+  // Projection from the Dec 1 committee rankings: [seed, name, ESPN logo id]. Hidden once the feed names playoff teams, and after selection day.
   const P = { 1: ["Georgia", 61], 2: ["Utah", 254], 3: ["Texas", 251], 4: ["Notre Dame", 87], 5: ["Tennessee", 2633], 6: ["Miami", 2390], 7: ["Wake Forest", 154], 8: ["BYU", 252], 9: ["Texas Tech", 2641], 10: ["Iowa", 2294], 11: ["Indiana", 84], 12: ["Boise St", 68] };
   const team = s => s ? { rank: s, id: P[s][1], name: P[s][0], logo: `https://a.espncdn.com/i/teamlogos/ncaa/500/${P[s][1]}.png` } : { name: "TBD" };
   const proj = (a, b) => ({ proj: true, state: "pre", teams: [team(a), team(b)] });
@@ -38,7 +38,7 @@ const BRACKET = (() => {
     season.forEach(g => g.teams.forEach(t => { latest[t.id] = t.record; }));
     PROJECTED.flat().forEach(g => g.teams.forEach(t => { if (t.id) t.record = latest[t.id] || t.record; }));
     let { rounds, seeded } = arrange(games);
-    const projected = !games.some(g => g.teams.some(t => t.name !== "TBD"));
+    const projected = Date.now() < Date.UTC(2026, 11, 7) && !games.some(g => g.teams.some(t => t.name !== "TBD"));
     if (projected) { rounds = [...PROJECTED, rounds[2], rounds[3]]; seeded = true; }
     let h = "", lines = "";
     rounds.forEach((list, c) => {

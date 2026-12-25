@@ -1,17 +1,17 @@
-/* Sentence Structure Trainer service worker — v1.
+/* Sentence Structure Trainer service worker — v2.
    Network-first for the page itself (so updates always flow through),
    cache-first for the icons. Bump CACHE when this file changes. */
-const CACHE = "grammar-trainer-v1";
+const CACHE = "grammar-trainer-v2";
 const CORE = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("grammar-trainer-") && k !== CACHE).map((k) => caches.delete(k)))
     )
   );
 });
@@ -24,8 +24,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put("./index.html", copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put("./index.html", copy));
+          }
           return res;
         })
         .catch(() => caches.match("./index.html"))

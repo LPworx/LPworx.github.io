@@ -6,7 +6,7 @@ const fresh = () => ({xp:0, streak:0, lastDay:"", dayDate:"", dayCount:0, cards:
 let S = fresh();
 const $ = id => document.getElementById(id);
 const todayStr = () => new Date().toLocaleDateString("en-CA");
-const yesterdayStr = () => new Date(Date.now()-DAY).toLocaleDateString("en-CA");
+const yesterdayStr = () => { const d = new Date(); d.setDate(d.getDate()-1); return d.toLocaleDateString("en-CA"); };
 const bank = () => SEED.concat(S.gen || []);
 
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }

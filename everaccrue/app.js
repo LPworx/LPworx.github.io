@@ -1,6 +1,6 @@
 'use strict';
 /* everaccrue engine. Course content lives in lessons.js. */
-const APP_VERSION='3.4.1';
+const APP_VERSION='3.5';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -40,6 +40,7 @@ const BADGES=[
  {id:'review',name:'Weed Puller',desc:'Finish a review session.'},
  {id:'dns',name:'Name Keeper',desc:'Finish the Names unit.'},
  {id:'lab',name:'Homesteader',desc:'Finish the Home Lab unit.'},
+ {id:'apps',name:'Good Connection',desc:'Finish the Apps That Talk unit.'},
  {id:'boss',name:'Night Shift',desc:'Survive Outage Night.'},
  {id:'agents',name:'Agent Builder',desc:'Finish the Agents unit.'},
  {id:'aiboss',name:'Loop Breaker',desc:'Survive Agent Meltdown.'},
