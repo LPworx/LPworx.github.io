@@ -1,5 +1,5 @@
 // Team metrics the playoff committee weighs. Resume ranks come from ESPN's power index; the rest from this season's results.
-const STATS = (() => {
+const CFBSTATS = (() => {
   const URL = "https://site.web.api.espn.com/apis/fitt/v3/sports/football/college-football/powerindex?region=us&lang=en&limit=200";
   let cache, at = 0;
   async function index() {

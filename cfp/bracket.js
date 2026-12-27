@@ -26,7 +26,7 @@ const BRACKET = (() => {
     if (sf[1] && sf[1].teams.some(t => names(0).includes(t.name)) || sf[0] && sf[0].teams.some(t => names(2).includes(t.name))) sf.reverse();
     return { rounds: [r1.list, qf.list, sf, r[3]], seeded: qf.known.every(Boolean) && r1.known.every(Boolean) };
   }
-  const rows = g => g.teams.map(t => `<div ${t.id > 0 && t.name !== "TBD" ? `data-id="${esc(t.id)}"` : ""} class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}<em class="nm">${esc(t.name)}</em>${t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("");
+  const rows = g => g.teams.map(t => `<div ${t.id > 0 && t.name !== "TBD" ? `data-id="${esc(t.id)}"` : ""} class="t ${lost(g, t) ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${t.rank ? `<small>${t.rank}</small> ` : ""}<em class="nm">${esc(t.name)}</em>${t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("");
   function box(g, x, y) {
     if (!g) return `<div class="b" style="left:${x}px;top:${y}px">TBD</div>`;
     if (g.proj) return `<div class="b p" style="left:${x}px;top:${y}px"><div class="m"><span>Projected</span></div>` + rows(g) + "</div>";
@@ -53,10 +53,12 @@ const BRACKET = (() => {
         }
       }
     });
-    return `<div class="zb"><button data-z="out">−</button><button data-z="fit">Fit</button><button data-z="in">+</button></div>` +
-      (projected ? `<div class="m">Projected from Dec 1 rankings. Official field due Sun, Dec 6.</div>` : seeded ? "" : `<div class="m">First round matchups connect once seeds are posted.</div>`) +
-      `<div id="vp"><div id="sz"><div id="cv" style="width:${CW}px;height:${CH}px"><svg width="${CW}" height="${CH}"><path d="${lines}" fill="none" stroke="#93a0b6" stroke-width="2"/></svg>${h}</div></div></div>`;
+    return frame(projected ? "Projected from Dec 1 rankings. Official field due Sun, Dec 6." : seeded ? "" : "First round matchups connect once seeds are posted.", lines, h);
   }
+  // Zoom buttons, an optional note, and the canvas that mount() makes pannable.
+  const frame = (note, lines, h) => `<div class="zb"><button data-z="out">−</button><button data-z="fit">Fit</button><button data-z="in">+</button></div>` +
+    (note ? `<div class="m">${note}</div>` : "") +
+    `<div id="vp"><div id="sz"><div id="cv" style="width:${CW}px;height:${CH}px"><svg width="${CW}" height="${CH}"><path d="${lines}" fill="none" stroke="#93a0b6" stroke-width="2"/></svg>${h}</div></div></div>`;
   function mount() {
     const vp = document.getElementById("vp"), cv = document.getElementById("cv"), sz = document.getElementById("sz");
     const fit = () => (vp.clientWidth - 2) / CW;
@@ -83,5 +85,5 @@ const BRACKET = (() => {
     }, { passive: false });
     vp.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); zoom(scale * Math.exp(-e.deltaY / 200)); } }, { passive: false });
   }
-  return { html, mount };
+  return { html, mount, box, frame, W, GAP, H };
 })();

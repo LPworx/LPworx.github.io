@@ -42,25 +42,41 @@ function field(g) {
     `<svg viewBox="0 0 350 130" role="img" aria-label="Ball position">${s}</svg>` +
     (f.last ? `<div class="m">${esc(f.last)}</div>` : "") + "</div>";
 }
+// In a tie nobody is the winner, so neither side is dimmed.
+const lost = (g, t) => g.state === "post" && !t.winner && g.teams.some(u => u.winner);
 let ranks = null;
 const rankOf = t => ranks ? ranks[t.id] : t.rank;
 function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
   return `<div class="g" data-g="${esc(g.id)}"><div class="m top"><span class="st ${g.state === "in" ? "live" : g.state === "post" ? "done" : "next"}">${g.state === "in" ? "\u25CF LIVE \u00B7 " : ""}${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
     (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
-    g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${g.state === "post" && !t.winner ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}<em class="nm">${esc(t.name)}</em>${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + BOX.card(g) + "</div>";
+    g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${lost(g, t) ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}<em class="nm">${esc(t.name)}</em>${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + BOX.card(g) + "</div>";
 }
 function byDay(games) {
   let last = "", h = "";
   for (const g of games) { const d = day(g); if (d !== last) h += `<h2>${d}</h2>`; last = d; h += card(g); }
   return h || "<p>No games found.</p>";
 }
+let ahead = null, aheadAt = 0;
+async function later(season, week) {
+  if (ahead && Date.now() - aheadAt < 600000) return ahead;
+  const weeks = season === 3 ? [] : Array.from({ length: 18 }, (_, i) => i + 1).filter(w => season !== 2 || w > week);
+  const lists = await Promise.all([...weeks.map(w => FEED("seasontype=2&week=" + w)), FEED.playoffs()]);
+  aheadAt = Date.now();
+  return ahead = lists.flat(2);
+}
 const VIEWS = {
   history: async () => HISTORY.html(await HISTORY.data()),
-  stats: async () => STATS.html(await STATS.data(ranks)),
+  stats: async () => (NFL ? NFLSTATS : CFBSTATS).html(await (NFL ? NFLSTATS : CFBSTATS).data(ranks)),
   scores: async () => byDay(await FEED()),
-  playoff: async () => BRACKET.html(...await Promise.all([FEED("seasontype=3&week=999"), HISTORY.data().catch(() => [])])),
+  playoff: async () => NFL ? NFLBRACKET.html(...await NFLBRACKET.data()) : BRACKET.html(...await Promise.all([FEED("seasontype=3&week=999"), HISTORY.data().catch(() => [])])),
   schedule: async () => {
+    if (NFL) {
+      // Later weeks change rarely, so only the current week is read on every refresh.
+      const now = await FEED(), after = await later(now.season, now.week);
+      const all = new Map([...after, ...now].map(g => [g.id, g]));
+      return byDay([...all.values()].filter(g => g.state === "pre").sort((a, b) => a.date - b.date));
+    }
     const lists = await Promise.all(["", "seasontype=2&week=15", "seasontype=3&week=1", "seasontype=3&week=999"].map(q => FEED(q)));
     const all = new Map(lists.flat().map(g => [g.id, g]));
     return byDay([...all.values()].filter(g => g.state === "pre").sort((a, b) => a.date - b.date));
@@ -91,7 +107,7 @@ async function load() {
     const h = await VIEWS[view](); if (id !== run) return;
     out.innerHTML = h; if (view === "playoff") BRACKET.mount();
     if (view === "history") HISTORY.mount(load);
-    if (view === "stats") STATS.mount(load);
+    if (view === "stats") CFBSTATS.mount(load);
     BOX.mount();
     if (restore) { restore = false; place(); }
     msg.textContent = "Updated " + fmt(new Date(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
@@ -99,7 +115,7 @@ async function load() {
     if (id !== run) return;
     failed = true;
     msg.textContent = "Could not reach the score feed. Retrying.";
-    if (view === "playoff" && !out.innerHTML) { out.innerHTML = BRACKET.html([]); BRACKET.mount(); }
+    if (view === "playoff" && !out.innerHTML) { out.innerHTML = NFL ? NFLBRACKET.html([], []) : BRACKET.html([]); BRACKET.mount(); }
   }
   if (failed || view !== "history" && view !== "stats") timer = setTimeout(load, 30000);
 }
@@ -118,6 +134,11 @@ out.addEventListener("click", e => {
   show("history");
 });
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+document.querySelectorAll("[data-l]").forEach(b => {
+  const on = (b.dataset.l === "nfl") === NFL;
+  b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  b.onclick = () => { if (!on) { STORE.set("league", b.dataset.l); location.reload(); } };
+});
 // A full reload picks up new app versions and drops cached rankings and history.
 document.getElementById("refresh").onclick = () => location.reload();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

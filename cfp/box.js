@@ -1,6 +1,6 @@
 // Expandable team stats and leaders on live and finished game cards.
 const BOX = (() => {
-  const URL = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=";
+  const URL = "https://site.api.espn.com/apis/site/v2/sports/football/" + (NFL ? "nfl" : "college-football") + "/summary?event=";
   const ROWS = [["totalYards", "Total yards"], ["netPassingYards", "Passing yards"], ["completionAttempts", "Completions"],
     ["rushingYards", "Rushing yards"], ["yardsPerRushAttempt", "Yards per rush"], ["firstDowns", "First downs"],
     ["thirdDownEff", "3rd down"], ["fourthDownEff", "4th down"], ["turnovers", "Turnovers"],
