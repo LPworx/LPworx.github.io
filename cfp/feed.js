@@ -7,6 +7,16 @@ const FEED = (() => {
     text: (x.down > 0 && x.downDistanceText) || x.possessionText || "", togo: x.down > 0 && x.distance > 0 ? x.distance : 0, down: x.down,
     last: (x.lastPlay && x.lastPlay.text) || ""
   } : null;
+  // ESPN marks SoFi Stadium (7065) as outdoor, but it has a fixed roof.
+  const ROOFED = new Set(["7065"]);
+  // Forecast for the kickoff hour. ESPN sends it days ahead and drops it once the game ends.
+  const weather = (e, c) => {
+    const v = c.venue, w = e.weather;
+    if (!v || e.status.type.state === "post") return null;
+    // Without a kickoff time the forecast is for midnight, so it is left out.
+    const known = w && Number.isFinite(w.temperature) && c.timeValid !== false;
+    return { roof: !!v.indoor || ROOFED.has(String(v.id)), temp: known ? Math.round(w.temperature) : null, sky: known ? w.displayValue || "" : "", code: known ? Number(w.conditionId) : 0 };
+  };
   const parse = e => {
     const c = e.competitions[0], s = e.status.type;
     return {
@@ -14,6 +24,7 @@ const FEED = (() => {
       note: (c.notes || []).map(n => n.headline).join(" "),
       tv: c.broadcast || (c.broadcasts || []).flatMap(b => b.names).join(", "),
       tbd: c.timeValid === false,
+      weather: weather(e, c),
       field: s.state === "in" && !/half/i.test(s.shortDetail) ? field(c.situation) : null,
       teams: [...c.competitors].sort(a => a.homeAway === "away" ? -1 : 1).map(t => ({
         id: t.team.id, name: t.team.shortDisplayName || t.team.displayName, logo: t.team.logo,

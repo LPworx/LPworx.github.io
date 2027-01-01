@@ -31,7 +31,7 @@ const BRACKET = (() => {
     if (!g) return `<div class="b" style="left:${x}px;top:${y}px">TBD</div>`;
     if (g.proj) return `<div class="b p" style="left:${x}px;top:${y}px"><div class="m"><span>Projected</span></div>` + rows(g) + "</div>";
     const when = g.state === "pre" ? fmt(g.date, { month: "short", day: "numeric", ...(g.tbd && { timeZone: "America/New_York" }) }) + (g.tbd ? ", time TBD" : ", " + time(g.date)) : g.status;
-    return `<div class="b" style="left:${x}px;top:${y}px"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` + rows(g) + "</div>";
+    return `<div class="b" style="left:${x}px;top:${y}px"><div class="m"><span class="${g.state === "in" ? "live" : ""}">${esc(when)}</span><span>${esc([forecastShort(g), g.tv || "TV TBD"].filter(Boolean).join(" "))}</span></div>` + rows(g) + "</div>";
   }
   function html(games, season = []) {
     const latest = {};

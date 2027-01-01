@@ -42,6 +42,20 @@ function field(g) {
     `<svg viewBox="0 0 350 130" role="img" aria-label="Ball position">${s}</svg>` +
     (f.last ? `<div class="m">${esc(f.last)}</div>` : "") + "</div>";
 }
+// Icons for AccuWeather condition numbers, which ESPN passes through.
+const SKY = [["\u2600\uFE0F", [1, 2, 30]], ["\u26C5", [3, 4, 5]], ["\u2601\uFE0F", [6, 7, 8, 35, 36, 37, 38]], ["\u{1F32B}\uFE0F", [11]], ["\u{1F327}\uFE0F", [12, 13, 14, 18, 26, 39, 40]],
+  ["\u26C8\uFE0F", [15, 16, 17, 41, 42]], ["\u2744\uFE0F", [19, 20, 21, 22, 23, 24, 25, 29, 31, 43, 44]], ["\u{1F4A8}", [32]], ["\u{1F319}", [33, 34]]];
+const skyIcon = w => (SKY.find(s => s[1].includes(w.code)) || ["\u{1F321}\uFE0F"])[0];
+function forecast(g) {
+  const w = g.weather;
+  if (!w) return "";
+  const sky = w.sky ? ", " + w.sky.toLowerCase() : "";
+  const text = w.roof ? "\u{1F3DF}\uFE0F Roofed stadium" + (w.temp === null ? "" : ` \u00B7 ${w.temp}\u00B0F outside${sky}`)
+    : w.temp !== null ? `${skyIcon(w)} ${w.temp}\u00B0F${sky}` : g.state === "pre" ? "\u{1F321}\uFE0F Forecast not posted yet" : "";
+  return text && `<div class="m wx">${esc(text)}</div>`;
+}
+// Short form for the small bracket boxes.
+const forecastShort = g => { const w = g.weather; return !w ? "" : w.roof ? "\u{1F3DF}\uFE0F" : w.temp === null ? "" : `${skyIcon(w)} ${w.temp}\u00B0`; };
 // In a tie nobody is the winner, so neither side is dimmed.
 const lost = (g, t) => g.state === "post" && !t.winner && g.teams.some(u => u.winner);
 let ranks = null;
@@ -49,7 +63,7 @@ const rankOf = t => ranks ? ranks[t.id] : t.rank;
 function card(g) {
   const when = g.state === "pre" ? (g.tbd ? "Time TBD" : time(g.date)) : g.status;
   return `<div class="g" data-g="${esc(g.id)}"><div class="m top"><span class="st ${g.state === "in" ? "live" : g.state === "post" ? "done" : "next"}">${g.state === "in" ? "\u25CF LIVE \u00B7 " : ""}${esc(when)}</span><span>${esc(g.tv || "TV TBD")}</span></div>` +
-    (g.note ? `<div class="m">${esc(g.note)}</div>` : "") +
+    (g.note ? `<div class="m">${esc(g.note)}</div>` : "") + forecast(g) +
     g.teams.map(t => `<div data-id="${esc(t.id)}" class="t ${lost(g, t) ? "lose" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : "<i></i>"}<span>${rankOf(t) ? `<small>${rankOf(t)}</small> ` : ""}<em class="nm">${esc(t.name)}</em>${t.lookup ? ` <small data-rec="${esc(t.id)}"></small>` : t.record ? ` <small>(${esc(t.record)})</small>` : ""}</span><b>${g.state === "pre" ? "" : esc(t.score)}</b></div>`).join("") + (g.field ? field(g) : "") + BOX.card(g) + "</div>";
 }
 function byDay(games) {
